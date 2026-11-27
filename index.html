@@ -974,11 +974,12 @@ function predictUniversalPH(labObs, compiled){
   const matchPct = Math.round(100 * Math.exp(-Math.pow(fineDE / 9.5, 2)));
   const isFlatLow = activeStart > minPH && finePH <= activeStart + 0.05;
   const isFlatHigh = activeEnd < maxPH && finePH >= activeEnd - 0.05;
-  const pHText = isFlatLow ? `pH ≤ ${fmtNum(activeStart)}`
-    : isFlatHigh ? `pH ≥ ${fmtNum(activeEnd)}`
-    : `pH ${fmtNum(finePH)}`;
+  const pHText = `pH ${fmtNum(finePH)}`;
+  const flatNote = isFlatLow ? `Vùng nền phẳng ≤ ${fmtNum(activeStart)}`
+    : isFlatHigh ? `Vùng bão hòa ≥ ${fmtNum(activeEnd)}`
+    : "";
   const dBase = ciede2000(labObs, sorted[0]);
-  return { pHNum: finePH, pHText, dPerp: fineDE, dBase, matchPct, sens, isFlat: isFlatLow || isFlatHigh };
+  return { pHNum: finePH, pHText, flatNote, dPerp: fineDE, dBase, matchPct, sens, isFlat: isFlatLow || isFlatHigh };
 }
 
 // ======================== 5. PURE-JS ISO/IEC 18004 QR GENERATOR (V1..V16 ECC-L) ========================
@@ -1509,7 +1510,7 @@ function runSim(){
   hc.setAttribute("data-tier", dec.tier);
   document.getElementById("simHeroPh").textContent = validFrac < 0.72 ? "CHÓI LÓA!" : predQ1.pHText;
   document.getElementById("simTierBadge").textContent = dec.badge;
-  document.getElementById("simErrBadge").textContent = `Sai lệch ${errTxt(predQ1)} • Khớp ${predQ1.matchPct}%`;
+  document.getElementById("simErrBadge").textContent = `Sai lệch ${errTxt(predQ1)} • Khớp ${predQ1.matchPct}%${predQ1.flatNote ? " • " + predQ1.flatNote : ""}`;
   document.getElementById("simTierTitle").textContent = dec.title;
   document.getElementById("simTierAdvice").textContent = dec.advice;
   const pct = clamp((predQ1.pHNum - state.compiled.minPH) / Math.max(0.1, state.compiled.maxPH - state.compiled.minPH), 0, 1) * 100;
@@ -1651,7 +1652,7 @@ function computePhotoMeasurement(addToLog=true){
   hc.setAttribute("data-tier", dec.tier);
   document.getElementById("measPhOut").textContent = pred.pHText;
   document.getElementById("measTierBadge").textContent = dec.badge;
-  document.getElementById("measMatchOut").textContent = `Khớp chuẩn: ${pred.matchPct}% • ΔE⊥ = ${fmtNum(pred.dPerp, 2)}`;
+  document.getElementById("measMatchOut").textContent = `Khớp chuẩn: ${pred.matchPct}% • ΔE⊥ = ${fmtNum(pred.dPerp, 2)}${pred.flatNote ? " • " + pred.flatNote : ""}`;
   document.getElementById("measTierTitle").textContent = dec.title;
   document.getElementById("measTierAdvice").textContent = dec.advice;
   const pct = clamp((pred.pHNum - state.compiled.minPH) / Math.max(0.1, state.compiled.maxPH - state.compiled.minPH), 0, 1) * 100;
