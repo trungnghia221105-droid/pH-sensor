@@ -1,0 +1,1910 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hệ thống Đo màu &amp; Đánh giá pH Thông minh (Đa chỉ thị)</title>
+  <style>
+:root{
+  --bg:#edf1f6; --card:#ffffff; --line:#d4dde4; --ink:#0b1526; --muted:#4b5e70;
+  --gold:#f2b81b; --gold-soft:#fef6dc; --soft:#f4f7fa; --tone:#163a5f;
+}
+*{box-sizing:border-box}
+html,body{max-width:100%;overflow-x:clip}
+body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:14.5px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{min-height:100vh;width:100%;min-width:0}
+.side{background:var(--ink);color:#fff;position:sticky;top:0;z-index:20;box-shadow:0 4px 14px rgba(11,21,38,.18);min-width:0}
+.brand{padding:10px 12px 8px;display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.brand-title{min-width:0;flex:1}
+.brand-title strong{display:block;color:var(--gold);font-size:15.5px;line-height:1.2}
+.brand-title span{display:block;font-size:11px;color:#b2c4d6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sec-lbl{display:none;font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#7f97b0;text-transform:uppercase;padding:10px 14px 4px}
+/* Tier 1: Top Mode Bar on mobile / vertical in sidebar */
+.mode-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:0 10px 10px}
+@media(min-width:640px){.mode-bar{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.mode-btn{display:flex;align-items:center;gap:5px;min-width:0;min-height:36px;padding:5px 8px;border:1px solid #263954;border-radius:10px;background:#14233b;color:#cfdbe8;font:650 11.5px/1.2 inherit;cursor:pointer;text-align:left;transition:.15s}
+.mode-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mode-btn[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:var(--ink);font-weight:800}
+.mode-btn:focus-visible,.nav-btn:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.file-label:focus-within{outline:3px solid #38bdf8;outline-offset:2px}
+/* Tier 2: Bottom Navigation on mobile */
+.side nav{position:fixed;left:0;right:0;bottom:0;z-index:25;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;background:var(--ink);padding:5px 6px calc(5px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(11,21,38,.2)}
+.nav-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;padding:5px 2px;border:0;border-radius:10px;background:none;color:#bfd0e0;font:650 11px/1.2 inherit;cursor:pointer}
+.nav-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.nav-btn[aria-current="page"]{background:var(--gold);color:var(--ink);font-weight:800}
+.org{display:none;font-size:11.5px;color:#8fa6bd;padding:16px 14px;border-top:1px solid #1d2f4b;margin-top:auto}
+
+main{padding:14px 12px 92px;max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:14px;min-width:0}
+@media(min-width:980px){
+  .wrap{display:grid;grid-template-columns:272px minmax(0,1fr)}
+  .side{height:100vh;display:flex;flex-direction:column;overflow-y:auto}
+  .brand{padding:20px 16px 12px;display:block}
+  .brand-title strong{font-size:18px}
+  .sec-lbl{display:block}
+  .mode-bar{grid-template-columns:1fr;padding:0 12px 8px;gap:6px}
+  .mode-btn{min-height:42px;font-size:13px;padding:8px 11px}
+  .side nav{position:static;display:flex;flex-direction:column;gap:5px;padding:0 12px 12px;box-shadow:none}
+  .nav-btn{flex-direction:row;justify-content:flex-start;gap:11px;min-height:44px;padding:9px 12px;font-size:14px}
+  .org{display:block}
+  main{padding:22px 26px 36px;width:100%}
+}
+
+.top-status{background:var(--card);border-radius:14px;padding:12px 15px;box-shadow:0 4px 16px rgba(11,21,38,.07);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.top-status h1{margin:0;font-size:clamp(19px,3vw,26px);line-height:1.2;font-weight:850}
+.note{margin:3px 0 0;font-size:12.5px;color:#624a04;font-weight:600}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:11.8px;font-weight:750;background:#e2e8f0;color:#1e293b}
+.badge-gold{background:var(--gold-soft);color:#6e4b00;border:1px solid #f0cf65}
+.badge-green{background:#dcfce7;color:#14532d;border:1px solid #86efac}
+.badge-amber{background:#fef3c7;color:#78350f;border:1px solid #fcd34d}
+.badge-red{background:#fee2e2;color:#7f1d1d;border:1px solid #fca5a5}
+.card{background:var(--card);border-radius:15px;padding:14px;box-shadow:0 6px 20px rgba(11,21,38,.07);min-width:0;max-width:100%}
+.card h2{margin:0 0 10px;font-size:16.5px;font-weight:800}
+.card h3{margin:0 0 8px;font-size:14.5px;font-weight:800}
+.muted{color:var(--muted);font-size:12.8px;overflow-wrap:anywhere}
+.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-variant-numeric:tabular-nums}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.stack{display:flex;flex-direction:column;gap:14px;min-width:0;max-width:100%}
+.grid-2,.grid-sub,.grid-3,.grid-4,.grid-5{min-width:0}
+.grid-2>*,.grid-sub>*,.grid-3>*,.grid-4>*,.grid-5>*{min-width:0}
+.grid-2{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.grid-sub{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.grid-4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.grid-5{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+@media(min-width:820px){.grid-2{grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);align-items:start}.grid-4{grid-template-columns:repeat(4,1fr)}.grid-5{grid-template-columns:repeat(5,1fr)}}
+
+.btn,.file-label{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:7px 11px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:650 12.8px/1.25 inherit;cursor:pointer;text-align:center;transition:.12s}
+.btn:hover{background:#f8fafc;border-color:#94a3b8}
+.btn-primary,.btn-active,.file-label{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn-primary:hover,.btn-active:hover,.file-label:hover{background:#192b49}
+.btn-gold{background:var(--gold);border-color:var(--gold);color:var(--ink);font-weight:800}
+.btn-gold:hover{background:#e1a910}
+.btn-sm{min-height:34px;padding:5px 9px;font-size:12px}
+.sr-file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+input[type=text],input[type=number],select,textarea{width:100%;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;font:13px/1.4 inherit;background:#fff;color:var(--ink)}
+input[type=text],input[type=number],select{min-height:40px}
+textarea{font-family:ui-monospace,Consolas,monospace;font-size:12px;resize:vertical}
+label.lbl{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px}
+
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:38px;margin:2px 0;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:16px;border-radius:8px;background:var(--scale);border:1px solid #cbd5e1}
+input[type=range]::-moz-range-track{height:16px;border-radius:8px;background:var(--scale);border:1px solid #cbd5e1}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:30px;margin-top:-8px;border:3px solid #fff;border-radius:7px;background:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.ticks{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted)}
+
+.result{background:var(--tone);color:#fff;border-radius:16px;padding:18px;box-shadow:0 12px 26px rgba(11,21,38,.2)}
+.result[data-tier=lab]{--tone:#163a5f}.result[data-tier=normal]{--tone:#08714a}.result[data-tier=warn]{--tone:#98500a}.result[data-tier=danger]{--tone:#ad1f2d}
+.result .badge{background:#fff;color:var(--tone);border:0}
+.hero{font-size:clamp(40px,8vw,64px);font-weight:850;line-height:1.05;letter-spacing:-.02em;margin:2px 0}
+.gauge{position:relative;margin-top:14px}
+.strip{height:16px;border-radius:8px;background:var(--scale);border:2px solid #fff}
+.pin{position:absolute;top:-5px;width:8px;height:26px;margin-left:-4px;border-radius:4px;background:#fff;box-shadow:0 0 0 2px var(--ink);transition:left .15s}
+.segs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:9px}
+.segs span{padding:7px 4px;text-align:center;border:1px solid rgba(255,255,255,.5);border-radius:8px;font-size:12px;font-weight:700}
+.result[data-tier=normal] [data-seg=normal],.result[data-tier=warn] [data-seg=warn],.result[data-tier=danger] [data-seg=danger],.result[data-tier=lab] [data-seg=normal]{background:#fff;color:var(--tone)}
+
+.stat-box{padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--soft)}
+.stat-box.dark{background:var(--ink);color:#fff;border-color:var(--ink)}
+.stat-box.dark .muted{color:#b7c7d9}
+.stat-line{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:4px;font-size:12.8px}
+.big-val{font-size:21px;font-weight:800}
+
+.photo-box{position:relative;width:100%;min-width:0;min-height:220px;display:flex;align-items:center;justify-content:center;background:var(--soft);border:1.5px dashed #8ca0af;border-radius:12px;overflow:hidden}
+canvas{display:block;width:100%;max-width:100%;height:auto;margin:0 auto;border-radius:10px}
+.photo-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;pointer-events:none}
+.q-banner{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;padding:9px 13px;border:1.5px solid;border-radius:11px;font-size:12.5px;font-weight:700}
+.qr-banner{padding:9px 13px;border-radius:11px;background:#dcfce7;border:1.5px solid #86efac;color:#14532d;font-size:12.5px;font-weight:700}
+.subtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:4px;background:#e2e8ef;border-radius:11px;margin-bottom:12px}
+.subtab-btn{min-height:36px;padding:5px 6px;border:0;border-radius:8px;background:transparent;color:var(--ink);font:700 12px/1.2 inherit;cursor:pointer}
+.subtab-btn[aria-selected="true"]{background:var(--ink);color:var(--gold)}
+
+.swatch-dot{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid rgba(0,0,0,.3);vertical-align:middle}
+.spatial-cell{border:1px solid var(--line);border-radius:8px;padding:6px 3px;text-align:center;font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:12.3px}
+th,td{padding:6px 5px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:11.5px;color:var(--muted);text-transform:uppercase}
+details summary{cursor:pointer;font-weight:700;padding:4px 0;font-size:13px}
+.steps{margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding:0 0 12px 38px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--gold);font-weight:800;font-size:12px}
+.hidden{display:none!important}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <aside class="side">
+    <div class="brand">
+      <div class="brand-title">
+        <strong>pH Colorimetry Studio</strong>
+        <span id="brandSub">Đa chỉ thị pH 1–14 • CIEDE2000</span>
+      </div>
+      <span id="mobileLotChip" class="badge badge-gold mono" style="font-size:11px;">P9-4H</span>
+    </div>
+
+    <div class="sec-lbl">1. Chế độ đánh giá</div>
+    <div class="mode-bar" role="group" aria-label="Chọn chế độ đánh giá">
+      <button class="mode-btn" type="button" data-mode="universal" aria-pressed="true"><span>⚡ Chế độ Tổng</span></button>
+      <button class="mode-btn" type="button" data-mode="wound" aria-pressed="false"><span>🩹 Y sinh • Vết thương</span></button>
+      <button class="mode-btn" type="button" data-mode="food" aria-pressed="false"><span>🥩 Thực phẩm • Độ tươi</span></button>
+      <button class="mode-btn" type="button" data-mode="water" aria-pressed="false"><span>💧 Nước &amp; Nông nghiệp</span></button>
+    </div>
+
+    <div class="sec-lbl">2. Chức năng chính</div>
+    <nav aria-label="Menu chức năng">
+      <button id="btnTabMeasure" class="nav-btn" type="button" data-panel="panelMeasure" aria-current="page">
+        <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 100 7 3.5 3.5 0 000-7z"/></svg>
+        <span>Đo mẫu</span>
+      </button>
+      <button id="btnTabStudio" class="nav-btn" type="button" data-panel="panelStudio">
+        <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18h1.5a2.5 2.5 0 002.5-2.5c0-.7-.3-1.3-.7-1.8-.4-.5-.2-1.2.4-1.2H18a4 4 0 004-4C22 6.8 17.5 3 12 3z"/><circle cx="7.5" cy="10.5" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="14.5" cy="7.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/></svg>
+        <span>Chỉ thị &amp; QR</span>
+      </button>
+      <button id="btnTabSim" class="nav-btn" type="button" data-panel="panelSim">
+        <svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2M12 9a3 3 0 100 6 3 3 0 000-6z"/></svg>
+        <span>Thử nguồn sáng</span>
+      </button>
+      <button id="btnTabDocs" class="nav-btn" type="button" data-panel="panelDocs">
+        <svg viewBox="0 0 24 24"><path d="M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z"/></svg>
+        <span>Lịch sử &amp; HD</span>
+      </button>
+    </nav>
+
+    <div class="org">
+      Nền tảng Đo màu pH Q1<br/>
+      THS2026-34 • ĐH Cần Thơ<br/>
+      CIEDE2000 • Root-Poly • SVCM
+    </div>
+  </aside>
+
+  <main>
+    <header class="top-status">
+      <div style="min-width:0;flex:1 1 240px;">
+        <div class="row" style="justify-content:flex-start;gap:8px;margin-bottom:3px;">
+          <h1 id="pageTitle">Đo mẫu pH</h1>
+          <span id="modePill" class="badge badge-gold">⚡ Chế độ Tổng</span>
+        </div>
+        <div class="muted" id="activeIndicatorMeta">Chỉ thị: <b>Curcumin (Màng PVA/COS 4h)</b> • Dải pH 4,5–9,0</div>
+        <p class="note" id="modeDisclaimer">Chế độ Tổng (Lab Mode): Xuất định lượng pH, % khớp đường chuẩn và thông số màu cho mọi chỉ thị.</p>
+      </div>
+      <div class="row" style="gap:6px;">
+        <span id="qrStatusBadge" class="badge badge-green mono">OK • Lô P9-4H • HSD 2026-12</span>
+        <button id="btnQuickSwitchInd" class="btn btn-sm btn-gold" type="button">Đổi chỉ thị nhanh</button>
+      </div>
+    </header>
+
+    <!-- ==================== TAB 1: MEASURE FROM CAMERA / PHOTO ==================== -->
+    <section id="panelMeasure" class="grid-2">
+      <div id="qrAutoBanner" class="qr-banner hidden" style="grid-column:1/-1;"></div>
+
+      <div class="card">
+        <div class="row" style="margin-bottom:10px;">
+          <h2 style="margin:0;">1. Chụp hoặc tải ảnh mẫu</h2>
+          <label class="file-label">
+            📷 Chụp / Chọn ảnh
+            <input id="photoInput" type="file" accept="image/*" capture="environment" class="sr-file" />
+          </label>
+        </div>
+
+        <div class="grid-sub" style="margin-bottom:8px;">
+          <button data-pick="white" class="btn pick-btn" type="button">1. Chấm Ô Trắng</button>
+          <button data-pick="gray" class="btn pick-btn" type="button">2. Chấm Ô Xám 50%</button>
+          <button data-pick="black" class="btn pick-btn" type="button">3. Ô Đen 20% (tùy chọn)</button>
+          <button data-pick="film" class="btn btn-primary pick-btn" type="button">4. Chấm Tâm Mẫu ★</button>
+        </div>
+
+        <details style="margin-bottom:10px;background:var(--soft);padding:6px 10px;border-radius:10px;border:1px solid var(--line);">
+          <summary>Nâng cấp Root-Polynomial 3×6 (Chấm 4 ô màu Gamut trên thẻ)</summary>
+          <div class="muted" style="margin:4px 0 8px;">Khử sai lệch phần cứng giữa các hãng ĐT (iPhone/Samsung/Oppo) theo Wang (<i>Adv. Sci.</i> 2026). Chấm tối thiểu 4 điểm bất kỳ gồm Trắng/Xám/Đen + ô màu Gamut dưới đây:</div>
+          <div id="gamutPickBtns" class="grid-4"></div>
+        </details>
+
+        <div class="photo-box">
+          <canvas id="photoCanvas" width="560" height="390"></canvas>
+          <div id="photoPlaceholder" class="photo-empty">
+            <strong style="font-size:15px;margin-bottom:4px;">Chưa có ảnh mẫu</strong>
+            <div class="muted">Bấm <b>Chụp / Chọn ảnh</b> ở góc trên. Nếu dùng Thẻ in QR của hệ thống, chấm lần lượt Trắng → Xám/Đen → (các ô Gamut nếu cần) → Tâm mẫu để khử ám đèn &amp; sai khác camera.</div>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:10px;gap:6px;">
+          <span id="calEngineBadge" class="badge">Động cơ: Chuẩn D65 (chưa chấm ô chuẩn)</span>
+          <button id="btnResetPhotoCal" class="btn btn-sm" type="button">↺ Dùng chuẩn D65</button>
+        </div>
+        <div class="muted mono" id="pickedSummary" style="margin-top:6px;font-size:11.5px;">
+          Trắng: — | Xám: — | Đen: — | Ô Gamut: 0/4 | Mẫu: —
+        </div>
+      </div>
+
+      <div class="stack">
+        <div id="measHeroCard" class="result" data-tier="lab">
+          <div class="row" style="align-items:flex-start;">
+            <div>
+              <div class="muted" style="color:rgba(255,255,255,.85);font-size:12.5px;font-weight:700;">KẾT QUẢ ĐỊNH LƯỢNG</div>
+              <div id="measPhOut" class="hero mono">—</div>
+            </div>
+            <div style="text-align:right;">
+              <span id="measTierBadge" class="badge">Chờ chấm mẫu</span>
+              <div id="measMatchOut" class="mono" style="margin-top:6px;font-size:12.5px;font-weight:700;">Khớp chuẩn: —</div>
+            </div>
+          </div>
+          <div id="measTierTitle" style="font-size:17.5px;font-weight:800;margin-top:4px;">Chạm vào tâm vùng đổi màu trên ảnh</div>
+          <div id="measTierAdvice" style="font-size:13px;opacity:.92;margin-top:3px;">Thuật toán tự trích vùng ROI 25×25 px, loại bỏ pixel chói lóa (L* &gt; 92), tỉa 15% nhiễu biên và chiếu lên đường cong 3D CIEDE2000.</div>
+
+          <div class="gauge">
+            <div class="strip"></div>
+            <i id="measPin" class="pin" style="left:50%;display:none;"></i>
+          </div>
+          <div class="ticks" style="color:#fff;"><span id="measMinTick">4,5</span><span id="measMidTick">7,0</span><span id="measMaxTick">9,0</span></div>
+          <div id="measSegs" class="segs">
+            <span data-seg="normal">Mức 1</span>
+            <span data-seg="warn">Mức 2</span>
+            <span data-seg="danger">Mức 3</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Thông số quang học CIELAB / CIEDE2000</h3>
+          <div class="grid-sub">
+            <div class="stat-box">
+              <div class="muted">CIELAB sau hiệu chuẩn</div>
+              <div id="measLabOut" class="mono" style="font-weight:800;margin-top:2px;">L* — | a* — | b* —</div>
+            </div>
+            <div class="stat-box">
+              <div class="muted">Độ lệch màu ΔE₀₀ vs pH nền</div>
+              <div id="measDeOut" class="big-val mono">—</div>
+            </div>
+            <div class="stat-box">
+              <div class="muted">Chroma C* / Hue h° / sRGB</div>
+              <div id="measChromaOut" class="mono" style="font-weight:700;margin-top:2px;">—</div>
+            </div>
+            <div class="stat-box">
+              <div class="muted">Độ nhạy dải đo &amp; Quality Gate</div>
+              <div id="measQualOut" class="mono" style="font-weight:700;margin-top:2px;">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: UNIVERSAL STUDIO & QR GENERATOR ==================== -->
+    <section id="panelStudio" class="stack hidden">
+      <div class="grid-2">
+        <!-- LEFT: 3 QUICK-APPLY METHODS -->
+        <div class="card">
+          <div class="row" style="margin-bottom:8px;">
+            <h2 style="margin:0;">Nạp nhanh Chỉ thị (Chế độ Tổng)</h2>
+            <span class="badge badge-gold">Mọi chỉ thị pH 1–14</span>
+          </div>
+
+          <div class="subtabs" role="tablist">
+            <button class="subtab-btn" type="button" data-subtab="subLib" aria-selected="true">1. Thư viện + 2 điểm</button>
+            <button class="subtab-btn" type="button" data-subtab="subPhoto" aria-selected="false">2. Chấm từ ảnh đệm</button>
+            <button class="subtab-btn" type="button" data-subtab="subPaste" aria-selected="false">3. Dán Excel / CSV</button>
+          </div>
+
+          <!-- SUBTAB 1: LIBRARY + 2-POINT AFFINE ANCHOR -->
+          <div id="subLib" class="stack" style="gap:10px;">
+            <div>
+              <label class="lbl" for="libSelect">Chọn chất chỉ thị mẫu có sẵn:</label>
+              <select id="libSelect"></select>
+              <div id="libDesc" class="muted" style="margin-top:4px;"></div>
+            </div>
+
+            <details style="background:var(--soft);padding:8px 10px;border-radius:10px;border:1px solid var(--line);">
+              <summary>Hiệu chỉnh nhanh theo 2 điểm Axit – Kiềm thực tế (tùy chọn)</summary>
+              <div class="muted" style="margin:4px 0 8px;">Khi thay nồng độ thuốc thử hoặc đổi nền polymer (PVA, Alginate, Giấy lọc), nhập màu RGB (ví dụ <code>150,130,75</code>) tại cực Axit và cực Kiềm để co giãn dải màu:</div>
+              <div class="grid-sub">
+                <div>
+                  <label class="lbl" for="anchorAcidRgb">RGB cực Axit (để trống = chuẩn)</label>
+                  <input id="anchorAcidRgb" type="text" placeholder="vd: 155, 138, 72" />
+                </div>
+                <div>
+                  <label class="lbl" for="anchorAlkRgb">RGB cực Kiềm (để trống = chuẩn)</label>
+                  <input id="anchorAlkRgb" type="text" placeholder="vd: 122, 80, 68" />
+                </div>
+              </div>
+              <button id="btnApplyAffine" class="btn btn-sm" type="button" style="margin-top:8px;width:100%;">Áp dụng co giãn 2 điểm</button>
+            </details>
+
+            <button id="btnLoadLib" class="btn btn-gold" type="button">⚡ Kích hoạt Chỉ thị này</button>
+          </div>
+
+          <!-- SUBTAB 2: PHOTO-TO-CURVE -->
+          <div id="subPhoto" class="stack hidden" style="gap:10px;">
+            <div class="muted">Đặt dãy mẫu đã nhỏ đệm pH biết trước lên giấy trắng → chụp <b>1 ảnh duy nhất</b> → gõ mốc pH và chấm lần lượt từng điểm (tối thiểu 3 điểm).</div>
+            <div class="row" style="gap:6px;">
+              <label class="file-label btn-sm" style="flex:1;">
+                📷 Tải ảnh dãy đệm chuẩn
+                <input id="calImgInput" type="file" accept="image/*" class="sr-file" />
+              </label>
+              <button id="btnCalPickWhite" class="btn btn-sm" type="button">Chấm giấy trắng (tùy chọn)</button>
+            </div>
+            <div class="row" style="gap:8px;align-items:flex-end;">
+              <div style="flex:1;min-width:110px;">
+                <label class="lbl" for="calPointPh">Mốc pH sắp chấm:</label>
+                <input id="calPointPh" type="number" step="0.1" value="5.0" />
+              </div>
+              <div style="flex:1;min-width:110px;">
+                <label class="lbl" for="calCustomName">Tên chỉ thị mới:</label>
+                <input id="calCustomName" type="text" value="Chỉ thị tự chuẩn Lab" />
+              </div>
+            </div>
+            <div class="photo-box" style="min-height:190px;">
+              <canvas id="calPhotoCanvas" width="520" height="300" style="cursor:crosshair;"></canvas>
+              <div id="calPhotoEmpty" class="photo-empty">
+                <div class="muted">Tải ảnh dãy đệm pH để bắt đầu chấm đường chuẩn</div>
+              </div>
+            </div>
+            <div class="row" style="gap:6px;">
+              <span id="calWhiteStatus" class="badge">Trắng: Mặc định</span>
+              <div style="display:flex;gap:6px;">
+                <button id="btnUndoCalPt" class="btn btn-sm" type="button">Hoàn tác 1 điểm</button>
+                <button id="btnClearCalPt" class="btn btn-sm" type="button">Xóa hết</button>
+              </div>
+            </div>
+            <div style="max-height:140px;overflow:auto;">
+              <table>
+                <thead><tr><th>pH</th><th>Màu</th><th>L*</th><th>a*</th><th>b*</th></tr></thead>
+                <tbody id="calPtsBody"></tbody>
+              </table>
+            </div>
+            <button id="btnApplyPhotoCurve" class="btn btn-gold" type="button">⚡ Dựng &amp; Áp dụng Đường chuẩn từ Ảnh</button>
+          </div>
+
+          <!-- SUBTAB 3: QUICK PASTE EXCEL / CSV -->
+          <div id="subPaste" class="stack hidden" style="gap:10px;">
+            <div class="row" style="gap:8px;">
+              <div style="flex:1;min-width:140px;">
+                <label class="lbl" for="pasteName">Tên chỉ thị / Đề tài:</label>
+                <input id="pasteName" type="text" value="Chỉ thị Lab tùy chỉnh" />
+              </div>
+              <div style="width:155px;">
+                <label class="lbl" for="pasteFmt">Định dạng cột:</label>
+                <select id="pasteFmt">
+                  <option value="lab">pH, L*, a*, b*</option>
+                  <option value="rgb">pH, R, G, B</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="lbl" for="pasteArea">Dán bảng từ Excel / CSV (mỗi dòng 1 mốc pH):</label>
+              <textarea id="pasteArea" rows="7" spellcheck="false"></textarea>
+            </div>
+            <div id="pasteStatus" class="muted">Hỗ trợ dấu phẩy thập phân (khi ngăn cách bằng Tab / chấm phẩy) hoặc dấu chấm.</div>
+            <button id="btnApplyPaste" class="btn btn-gold" type="button">⚡ Kiểm tra &amp; Áp dụng Bảng màu</button>
+          </div>
+        </div>
+
+        <!-- RIGHT: CURVE DIAGNOSTIC CHART & THRESHOLD RULES -->
+        <div class="stack">
+          <div class="card">
+            <div class="row" style="margin-bottom:6px;">
+              <h2 style="margin:0;">Quỹ đạo 3D CIELAB &amp; Độ nhạy</h2>
+              <span id="curveStatsBadge" class="badge badge-green mono">—</span>
+            </div>
+            <canvas id="curveChartCanvas" width="540" height="250" style="background:#f8fafc;border:1px solid var(--line);"></canvas>
+            <div class="muted" style="margin-top:6px;">Trái: Độ nhạy từng vùng pH (ΔE₀₀/pH) — hệ thống tự nhận vùng phẳng kém nhạy. Phải: Quỹ đạo (a*, b*) xử lý chính xác cả chỉ thị đơn điệu lẫn đa sắc vòng tròn.</div>
+          </div>
+
+          <div class="card">
+            <h3>Cấu hình Ngưỡng &amp; Lô sản phẩm</h3>
+            <div class="grid-sub" style="margin-bottom:8px;">
+              <div>
+                <label class="lbl" for="cfgLot">Mã lô (Lot):</label>
+                <input id="cfgLot" type="text" value="P9-4H" />
+              </div>
+              <div>
+                <label class="lbl" for="cfgExp">Hạn sử dụng (YYYY-MM):</label>
+                <input id="cfgExp" type="text" value="2026-12" />
+              </div>
+            </div>
+            <div id="thresholdInputsRow" class="grid-sub" style="margin-bottom:8px;">
+              <div>
+                <label class="lbl" id="lblThresh1" for="cfgT1">Ngưỡng Mức 1 → 2:</label>
+                <input id="cfgT1" type="number" step="0.1" value="6.6" />
+              </div>
+              <div>
+                <label class="lbl" id="lblThresh2" for="cfgT2">Ngưỡng Mức 2 → 3:</label>
+                <input id="cfgT2" type="number" step="0.1" value="7.5" />
+              </div>
+            </div>
+            <button id="btnSaveMeta" class="btn btn-primary" type="button" style="width:100%;">Cập nhật Ngưỡng &amp; Mã QR</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CARD GENERATOR SECTION -->
+      <div class="card">
+        <div class="row" style="margin-bottom:10px;">
+          <div>
+            <h2 style="margin:0;">Xuất Thẻ Viền In Màu &amp; Mã QR Tự Động (Gamut-Specific)</h2>
+            <div class="muted">Tự động trích 4 ô màu chuẩn đúng dải màu của chất chỉ thị hiện tại (Wang <i>Adv. Sci.</i> 2026) và nhúng toàn bộ đường cong pH vào mã QR.</div>
+          </div>
+          <span id="qrSpecBadge" class="badge badge-gold mono">QR —</span>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <div class="row" style="gap:6px;margin-bottom:10px;">
+              <label class="lbl" style="margin:0;">Khung mẫu ở tâm:</label>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                <button class="btn btn-sm geom-btn btn-active" type="button" data-geom="square">Vuông (Hydrogel)</button>
+                <button class="btn btn-sm geom-btn" type="button" data-geom="circle">Tròn (μPAD giấy)</button>
+                <button class="btn btn-sm geom-btn" type="button" data-geom="strip">Khe (Que thử)</button>
+              </div>
+            </div>
+            <div style="margin-bottom:8px;">
+              <label class="lbl" for="qrUrlDisplay">Link Web kèm cấu hình được mã hóa vào QR:</label>
+              <input id="qrUrlDisplay" type="text" readonly class="mono" style="font-size:11.5px;background:var(--soft);" />
+            </div>
+            <div class="row" style="gap:8px;">
+              <button id="btnDownloadCard" class="btn btn-gold" type="button" style="flex:1;">⬇ Tải Thẻ In 300 DPI (PNG)</button>
+              <button id="btnCopyQrUrl" class="btn" type="button">📋 Sao chép Link QR</button>
+            </div>
+          </div>
+          <div style="text-align:center;">
+            <canvas id="cardPreviewCanvas" width="600" height="600" style="max-width:340px;border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.08);"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: LIGHTING SIMULATOR ==================== -->
+    <section id="panelSim" class="stack hidden">
+      <div id="simHeroCard" class="result" data-tier="lab">
+        <div class="row" style="align-items:flex-start;">
+          <div>
+            <div class="muted" style="color:rgba(255,255,255,.85);font-size:12.5px;font-weight:700;">KẾT QUẢ HIỆU CHUẨN (Q1 HYBRID)</div>
+            <div id="simHeroPh" class="hero mono">—</div>
+          </div>
+          <div style="text-align:right;">
+            <span id="simTierBadge" class="badge">—</span>
+            <div id="simErrBadge" class="mono" style="margin-top:6px;font-size:12.5px;font-weight:700;">—</div>
+          </div>
+        </div>
+        <div id="simTierTitle" style="font-size:17.5px;font-weight:800;margin-top:4px;">—</div>
+        <div id="simTierAdvice" style="font-size:13px;opacity:.92;margin-top:3px;">—</div>
+        <div class="gauge"><div class="strip"></div><i id="simPin" class="pin" style="left:50%;"></i></div>
+        <div class="ticks" style="color:#fff;"><span id="simMinTick">4,5</span><span id="simMidTick">7,0</span><span id="simMaxTick">9,0</span></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="row" style="margin-bottom:6px;">
+            <h2 style="margin:0;">Thẻ chuẩn dưới nguồn sáng</h2>
+            <span id="simLightLabel" class="muted mono">D65 (6500K)</span>
+          </div>
+          <div class="row" style="margin-bottom:2px;">
+            <label for="simPhSlider" style="font-weight:750;">pH giả lập của mẫu:</label>
+            <span id="simTruePhOut" class="mono" style="font-size:24px;font-weight:850;">pH 7,4</span>
+          </div>
+          <input id="simPhSlider" type="range" min="4.5" max="9.0" step="0.1" value="7.4" />
+          <div class="ticks" style="margin-bottom:10px;"><span id="simSlMin">4,5</span><span>Kéo thử dọc dải pH</span><span id="simSlMax">9,0</span></div>
+
+          <div class="grid-5" style="margin-bottom:10px;">
+            <button class="btn btn-sm btn-active light-btn" type="button" data-light="d65">☀️ Chuẩn D65</button>
+            <button class="btn btn-sm light-btn" type="button" data-light="warm">💡 Đèn 3000K</button>
+            <button class="btn btn-sm light-btn" type="button" data-light="shadow">🌑 Bóng râm</button>
+            <button class="btn btn-sm light-btn" type="button" data-light="gradient">📐 Lệch SVCM</button>
+            <button class="btn btn-sm light-btn" type="button" data-light="glare">⚡ Chói Flash</button>
+          </div>
+          <canvas id="simCanvas" width="460" height="460" style="max-width:420px;border:1px solid var(--line);"></canvas>
+        </div>
+
+        <div class="stack">
+          <div id="simQualBanner" class="q-banner">
+            <span id="simQualText">—</span>
+            <span id="simQualPct" class="mono">—</span>
+          </div>
+
+          <div class="card">
+            <h3>So sánh 3 Thuật toán (Lô hiệu chuẩn)</h3>
+            <div class="stack" style="gap:8px;">
+              <div class="stat-box">
+                <div class="row"><span class="muted">1. Chưa hiệu chuẩn (Raw RGB)</span><strong id="simRawPh" class="mono">—</strong></div>
+                <div class="stat-line"><span class="muted">Sai lệch |ΔpH|:</span><span id="simRawErr" class="mono" style="font-weight:700;">—</span></div>
+              </div>
+              <div class="stat-box">
+                <div class="row"><span class="muted">2. Cân bằng trắng 1 ô (Von Kries)</span><strong id="simWbPh" class="mono">—</strong></div>
+                <div class="stat-line"><span class="muted">Sai lệch |ΔpH|:</span><span id="simWbErr" class="mono" style="font-weight:700;">—</span></div>
+              </div>
+              <div class="stat-box dark">
+                <div class="row"><span>3. Q1 Hybrid (SVCM + Root-Poly 3×6 + ΔE₀₀)</span><strong id="simQ1Ph" class="mono" style="color:var(--gold);font-size:19px;">—</strong></div>
+                <div class="stat-line"><span>Sai lệch |ΔpH|:</span><span id="simQ1Err" class="mono" style="color:#86efac;font-weight:800;">—</span></div>
+                <div class="stat-line"><span>Độ khớp chuẩn 3D:</span><span id="simQ1Match" class="mono">—</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="row" style="margin-bottom:6px;">
+              <h3 style="margin:0;">Bản đồ pH 3×3 bề mặt mẫu</h3>
+              <span id="simHotspotBadge" class="badge badge-amber mono">—</span>
+            </div>
+            <div id="simSpatialGrid" class="grid-3"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: HISTORY & DOCUMENTATION ==================== -->
+    <section id="panelDocs" class="stack hidden">
+      <div class="card">
+        <div class="row" style="margin-bottom:10px;">
+          <h2 style="margin:0;">Lịch sử đo &amp; Xuất dữ liệu</h2>
+          <div style="display:flex;gap:6px;">
+            <button id="btnExportCsv" class="btn btn-sm btn-gold" type="button">⬇ Xuất CSV</button>
+            <button id="btnClearLog" class="btn btn-sm" type="button">Xóa lịch sử</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;max-height:300px;">
+          <table>
+            <thead><tr><th>Thời gian</th><th>Chế độ</th><th>Chỉ thị / Lô</th><th>L* a* b*</th><th>pH</th><th>Khớp</th><th>Đánh giá</th></tr></thead>
+            <tbody id="logBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Hướng dẫn thao tác 4 bước (Mọi lĩnh vực)</h2>
+          <ol class="steps">
+            <li><b>Chọn Chế độ &amp; Chỉ thị:</b> Chọn Chế độ ở menu trên. Với chất chỉ thị mới, vào tab <b>Chỉ thị &amp; QR</b> để chấm từ 1 ảnh dãy chuẩn hoặc dán bảng Excel rồi tải Thẻ QR in ra.</li>
+            <li><b>Chụp ảnh vuông góc (90°):</b> Đặt mẫu vào cửa sổ tâm thẻ, tránh bóng râm gắt hay chói flash trực diện.</li>
+            <li><b>Chấm hiệu chuẩn ánh sáng:</b> Vào tab <b>Đo mẫu</b> $\rightarrow$ chấm lần lượt <b>Ô Trắng</b>, <b>Ô Xám/Đen</b> (thêm 4 ô Gamut nếu khác hãng ĐT), cuối cùng chấm <b>Tâm mẫu</b>.</li>
+            <li><b>Đọc kết quả &amp; theo dõi:</b> Hệ thống báo pH, độ khớp đường chuẩn (% Match) và kết luận tự động, đồng thời lưu vào bảng lịch sử để xuất CSV.</li>
+          </ol>
+        </div>
+
+        <div class="card">
+          <h2>Cơ sở Khoa học Q1 (Tích hợp sẵn)</h2>
+          <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.6;">
+            <li><b>Giải mã sRGB &amp; CIEDE2000 (ΔE₀₀):</b> Triển khai chuẩn công thức Sharma (2005) &amp; Yang (<i>ACS Omega</i> 2018), chứng minh tăng độ chính xác pH từ 60% (RGB) / 80% (HSV) lên ~100%.</li>
+            <li><b>Ma trận Root-Polynomial 3×6 &amp; Gamut hẹp:</b> Theo Wang et al. (<i>Advanced Science</i> 2026), giải giả nghịch đảo tuyến tính trên các ô màu riêng của chỉ thị giúp giảm sai lệch giữa các dòng điện thoại xuống &lt; 0,21 pH.</li>
+            <li><b>Hiệu chỉnh Sáng Loang (SVCM) &amp; Nội suy 3D:</b> Theo Zhang et al. (<i>PLOS ONE</i> 2023), mô hình không gian khử chiếu sáng không đều kết hợp nội suy PCHIP trên quỹ đạo 3D CIELAB xử lý tốt mọi chỉ thị đơn điệu lẫn đa sắc (Anthocyanin).</li>
+            <li><b>Chất lượng Lọc nhiễu (FPT–VAST / TrAC 2020):</b> Tách ROI 25×25 px, loại điểm lóa (L* &gt; 92) bằng trung bình cắt 15% giúp điện thoại tầm trung vẫn đạt độ ổn định cao.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+// ======================== 1. PRESETS & MODE DEFINITIONS ========================
+const MODES = {
+  universal: {
+    id: "universal", label: "⚡ Chế độ Tổng", title: "Đo mẫu pH (Chế độ Tổng)",
+    defaultInd: "curcumin_4h",
+    ruleType: "lab",
+    disclaimer: "Chế độ Tổng (Lab Mode): Xuất định lượng pH, % khớp đường chuẩn 3D CIELAB và thông số màu cho mọi chất chỉ thị.",
+    segLabels: ["Khớp tốt (≥80%)", "Cảnh báo lệch (55–79%)", "Ngoài chuẩn (<55%)"]
+  },
+  wound: {
+    id: "wound", label: "🩹 Y sinh • Vết thương", title: "Cảm biến pH Vết thương",
+    defaultInd: "curcumin_4h",
+    ruleType: "upper", t1: 6.6, t2: 7.5,
+    disclaimer: "Chế độ Y sinh (Nghiên cứu THS2026-34): Kết quả chỉ mang tính sàng lọc tham khảo, không thay thế thăm khám y khoa.",
+    segLabels: ["Ổn định / Lành", "Cảnh báo sớm", "Nguy cơ nhiễm khuẩn"],
+    msg: [
+      { badge: "MÔ LÀNH / ỔN ĐỊNH", title: "Môi trường axit nhẹ thuận lợi tái tạo mô", advice: "pH dịch tiết chưa vượt ngưỡng kiềm hóa. Tiếp tục giữ ẩm vô trùng và theo dõi định kỳ." },
+      { badge: "CẢNH BÁO SỚM", title: "pH bắt đầu chuyển trung tính – kiềm nhẹ", advice: "Màng Curcumin chuyển vàng cam. Cần kiểm tra dịch tiết và vệ sinh thay băng sớm hơn." },
+      { badge: "NGUY CƠ NHIỄM KHUẨN", title: "pH kiềm cao — Báo động nhiễm khuẩn vết thương", advice: "Sắc đỏ nâu rõ rệt (pH ≥ ngưỡng 2). Khuyến nghị kiểm tra y tế và đánh giá vi sinh ngay." }
+    ]
+  },
+  food: {
+    id: "food", label: "🥩 Thực phẩm • Độ tươi", title: "Nhãn pH Độ tươi Thực phẩm",
+    defaultInd: "cur_antho",
+    ruleType: "upper", t1: 6.4, t2: 7.0,
+    disclaimer: "Chế độ Thực phẩm (Smart Packaging): Đánh giá gián tiếp quá trình sinh khí kiềm bay hơi TVB-N / NH₃ (Tan et al., FPSL 2026).",
+    segLabels: ["Tươi tốt", "Kém tươi", "Hư hỏng (TVB-N↑)"],
+    msg: [
+      { badge: "TƯƠI TỐT", title: "Thực phẩm còn đạt chất lượng bảo quản", advice: "Chưa phát hiện tích tụ kiềm bay hơi đáng kể. Tiếp tục duy trì chuỗi lạnh." },
+      { badge: "KÉM TƯƠI / CẦN CHÚ Ý", title: "Bắt đầu suy giảm độ tươi", advice: "pH tăng nhẹ do phân giải protein sơ cấp. Nên ưu tiên chế biến sớm." },
+      { badge: "HƯ HỎNG — LOẠI BỎ", title: "Vượt ngưỡng pH/TVB-N cho phép", advice: "Độ kiềm tăng mạnh (hư hỏng vi sinh). Khuyến nghị không sử dụng." }
+    ]
+  },
+  water: {
+    id: "water", label: "💧 Nước & Nông nghiệp", title: "Giám sát pH Nước & Đất",
+    defaultInd: "btb",
+    ruleType: "band", t1: 6.5, t2: 8.5,
+    disclaimer: "Chế độ Nước & Nông nghiệp: Kiểm tra cửa sổ pH an toàn 2 đầu cho ao nuôi thủy sản, thủy canh và chiết đất.",
+    segLabels: ["Quá axit (< Min)", "Đạt chuẩn an toàn", "Quá kiềm (> Max)"],
+    msg: [
+      { badge: "QUÁ AXIT", title: "pH thấp hơn ngưỡng an toàn", advice: "Nước/đất có tính axit vượt mức. Cân nhắc trung hòa (bổ sung vôi / đệm kiềm)." },
+      { badge: "ĐẠT CHUẨN AN TOÀN", title: "pH nằm trong vùng tối ưu 2 đầu", advice: "Thông số pH ổn định trong khoảng khuyến nghị cho canh tác / nuôi trồng." },
+      { badge: "QUÁ KIỀM", title: "pH vượt ngưỡng trên cho phép", advice: "Tính kiềm cao gây ức chế hấp thu dinh dưỡng / sốc thủy sản. Cần xử lý hạ pH." }
+    ]
+  }
+};
+
+const INDICATOR_LIBRARY = {
+  curcumin_4h: {
+    id: "curcumin_4h", name: "Curcumin PVA/COS (Mẫu 4h thực nghiệm)",
+    desc: "Số liệu thực nghiệm ColorLab (Vàng chanh pH 4,5–6,5 → Cam → Đỏ nâu pH 9,0; pKa ≈ 7,60). Tối ưu cho vết thương & thực phẩm.",
+    points: [
+      { pH: 4.5, L: 53.75, a: 0.07,  b: 33.00 },
+      { pH: 5.0, L: 52.83, a: -0.09, b: 33.21 },
+      { pH: 5.5, L: 54.22, a: 0.08,  b: 31.81 },
+      { pH: 6.0, L: 54.17, a: 0.25,  b: 34.00 },
+      { pH: 6.5, L: 54.16, a: -0.03, b: 30.96 },
+      { pH: 7.0, L: 51.26, a: 2.52,  b: 28.22 },
+      { pH: 7.5, L: 51.93, a: 4.87,  b: 24.07 },
+      { pH: 8.0, L: 41.53, a: 13.17, b: 20.90 },
+      { pH: 8.5, L: 41.00, a: 14.30, b: 17.10 },
+      { pH: 9.0, L: 40.45, a: 15.52, b: 12.62 }
+    ]
+  },
+  anthocyanin: {
+    id: "anthocyanin", name: "Anthocyanin (Bắp cải tím / Đậu biếc)",
+    desc: "Chỉ thị đa sắc vòng tròn (Đỏ → Tím → Xanh lam → Lục → Vàng, pH 2–11). Giải chuẩn bằng quỹ đạo 3D CIEDE2000.",
+    points: [
+      { pH: 2.0,  L: 46.0, a: 42.0,  b: 12.0 },
+      { pH: 3.0,  L: 49.0, a: 34.0,  b: 4.0  },
+      { pH: 4.0,  L: 52.0, a: 24.0,  b: -6.0 },
+      { pH: 5.0,  L: 50.0, a: 14.0,  b: -14.0 },
+      { pH: 6.0,  L: 47.0, a: 6.0,   b: -18.0 },
+      { pH: 7.0,  L: 44.0, a: -6.0,  b: -16.0 },
+      { pH: 8.0,  L: 46.0, a: -16.0, b: -6.0  },
+      { pH: 9.0,  L: 52.0, a: -18.0, b: 10.0  },
+      { pH: 10.0, L: 60.0, a: -10.0, b: 26.0  },
+      { pH: 11.0, L: 66.0, a: -2.0,  b: 38.0  }
+    ]
+  },
+  cur_antho: {
+    id: "cur_antho", name: "Hệ kép Curcumin + Anthocyanin",
+    desc: "Kết hợp đổi màu rộng cho bao bì thực phẩm (Đỏ cam → Vàng lục ở pH 6,5–7,0 → Nâu sẫm ở pH > 7,5).",
+    points: [
+      { pH: 4.0, L: 52.0, a: 26.0, b: 14.0 },
+      { pH: 5.0, L: 54.0, a: 15.0, b: 18.0 },
+      { pH: 6.0, L: 55.0, a: 5.0,  b: 24.0 },
+      { pH: 6.5, L: 53.0, a: 1.0,  b: 26.0 },
+      { pH: 7.0, L: 48.0, a: -5.0, b: 20.0 },
+      { pH: 7.5, L: 45.0, a: 4.0,  b: 18.0 },
+      { pH: 8.0, L: 42.0, a: 12.0, b: 16.0 },
+      { pH: 9.0, L: 39.0, a: 18.0, b: 11.0 }
+    ]
+  },
+  btb: {
+    id: "btb", name: "Bromothymol Blue (BTB)",
+    desc: "Vàng (pH 5,5) → Xanh lục (pH 7,0) → Xanh dương (pH 8,0). Chuyên dụng đo pH nước ao nuôi & thủy canh.",
+    points: [
+      { pH: 5.5, L: 74.0, a: -2.0,  b: 58.0  },
+      { pH: 6.0, L: 70.0, a: -8.0,  b: 48.0  },
+      { pH: 6.5, L: 62.0, a: -18.0, b: 26.0  },
+      { pH: 7.0, L: 54.0, a: -22.0, b: 4.0   },
+      { pH: 7.5, L: 46.0, a: -12.0, b: -22.0 },
+      { pH: 8.0, L: 40.0, a: -2.0,  b: -38.0 }
+    ]
+  },
+  cpr: {
+    id: "cpr", name: "Chlorophenol Red (CPR — μPAD Nước)",
+    desc: "Vàng (axit) → Đỏ tía (kiềm) tại pH 4,8–7,2 (tham chiếu cảm biến giấy Water SA 2021).",
+    points: [
+      { pH: 4.8, L: 74.0, a: 2.0,  b: 52.0  },
+      { pH: 5.2, L: 68.0, a: 10.0, b: 40.0  },
+      { pH: 5.6, L: 60.0, a: 22.0, b: 22.0  },
+      { pH: 6.0, L: 52.0, a: 34.0, b: 4.0   },
+      { pH: 6.4, L: 45.0, a: 42.0, b: -12.0 },
+      { pH: 6.8, L: 40.0, a: 45.0, b: -22.0 },
+      { pH: 7.2, L: 38.0, a: 46.0, b: -26.0 }
+    ]
+  },
+  universal_mix: {
+    id: "universal_mix", name: "Chỉ thị Vạn năng (Universal pH 2–12)",
+    desc: "Chuyển sắc toàn dải pH 2→12 (Đỏ → Cam → Vàng → Lục → Lam → Tím) theo quỹ đạo 3D CIELAB.",
+    points: [
+      { pH: 2.0,  L: 50.0, a: 48.0,  b: 28.0  },
+      { pH: 4.0,  L: 62.0, a: 28.0,  b: 44.0  },
+      { pH: 6.0,  L: 74.0, a: -4.0,  b: 54.0  },
+      { pH: 7.0,  L: 58.0, a: -24.0, b: 22.0  },
+      { pH: 8.0,  L: 48.0, a: -18.0, b: -12.0 },
+      { pH: 10.0, L: 38.0, a: 6.0,   b: -34.0 },
+      { pH: 12.0, L: 32.0, a: 24.0,  b: -28.0 }
+    ]
+  }
+};
+
+const NEUTRAL_REF = { white: [245, 245, 245], gray: [128, 128, 128], black: [48, 48, 48] };
+const BASE_QR_URL = "https://trungnghia221105-droid.github.io/pH-sensor/";
+
+// ======================== 2. COLOR SCIENCE (IEC sRGB <-> XYZ <-> LAB <-> CIEDE2000) ========================
+function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+function fmtNum(n, dec=1){ return Number(n).toFixed(dec).replace(".", ","); }
+function srgbToLin(c){
+  const u = clamp(c, 0, 255) / 255;
+  return u <= 0.04045 ? u / 12.92 : Math.pow((u + 0.055) / 1.055, 2.4);
+}
+function linToSrgb(l){
+  const c = Math.max(0, l);
+  const u = c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
+  return Math.round(clamp(u * 255, 0, 255));
+}
+function rgbToLab(R, G, B){
+  const r = srgbToLin(R), g = srgbToLin(G), b = srgbToLin(B);
+  const X = (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) * 100;
+  const Y = (0.2126729 * r + 0.7151522 * g + 0.0721750 * b) * 100;
+  const Z = (0.0193339 * r + 0.1191920 * g + 0.9503041 * b) * 100;
+  const f = (t) => t > 0.00885645168 ? Math.cbrt(t) : 7.787037037 * t + 16 / 116;
+  const fx = f(X / 95.047), fy = f(Y / 100.000), fz = f(Z / 108.883);
+  return { L: 116 * fy - 16, a: 500 * (fx - fy), b: 200 * (fy - fz) };
+}
+function labToRgb(L, a, b){
+  const fy = (L + 16) / 116, fx = a / 500 + fy, fz = fy - b / 200;
+  const inv = (t) => t > 0.206896552 ? t * t * t : (t - 16 / 116) / 7.787037037;
+  const X = 0.95047 * inv(fx), Y = 1.00000 * inv(fy), Z = 1.08883 * inv(fz);
+  return [
+    linToSrgb( 3.2404542 * X - 1.5371385 * Y - 0.4985314 * Z),
+    linToSrgb(-0.9692660 * X + 1.8760108 * Y + 0.0415560 * Z),
+    linToSrgb( 0.0556434 * X - 0.2040259 * Y + 1.0572252 * Z)
+  ];
+}
+function ciede2000(c1, c2){
+  const rad = Math.PI / 180, deg = 180 / Math.PI;
+  const C1 = Math.hypot(c1.a, c1.b), C2 = Math.hypot(c2.a, c2.b);
+  const Cbar = 0.5 * (C1 + C2), Cbar7 = Math.pow(Cbar, 7);
+  const G = 0.5 * (1 - Math.sqrt(Cbar7 / (Cbar7 + 6103515625)));
+  const a1p = (1 + G) * c1.a, a2p = (1 + G) * c2.a;
+  const C1p = Math.hypot(a1p, c1.b), C2p = Math.hypot(a2p, c2.b);
+  const hp = (b, ap) => (Math.abs(b) < 1e-12 && Math.abs(ap) < 1e-12) ? 0 : ((Math.atan2(b, ap) * deg + 360) % 360);
+  const h1p = hp(c1.b, a1p), h2p = hp(c2.b, a2p);
+  const dLp = c2.L - c1.L, dCp = C2p - C1p;
+  let dhp = 0;
+  if (C1p * C2p !== 0){
+    const diff = h2p - h1p;
+    dhp = Math.abs(diff) <= 180 ? diff : (diff > 180 ? diff - 360 : diff + 360);
+  }
+  const dHp = 2 * Math.sqrt(C1p * C2p) * Math.sin(0.5 * dhp * rad);
+  const Lbp = 0.5 * (c1.L + c2.L), Cbp = 0.5 * (C1p + C2p);
+  let Hbp = h1p + h2p;
+  if (C1p * C2p !== 0){
+    Hbp = Math.abs(h1p - h2p) <= 180 ? 0.5 * (h1p + h2p) : (h1p + h2p < 360 ? 0.5 * (h1p + h2p + 360) : 0.5 * (h1p + h2p - 360));
+  }
+  const T = 1 - 0.17 * Math.cos((Hbp - 30) * rad) + 0.24 * Math.cos(2 * Hbp * rad)
+          + 0.32 * Math.cos((3 * Hbp + 6) * rad) - 0.20 * Math.cos((4 * Hbp - 63) * rad);
+  const dTheta = 30 * Math.exp(-Math.pow((Hbp - 275) / 25, 2));
+  const Cbp7 = Math.pow(Cbp, 7), RC = 2 * Math.sqrt(Cbp7 / (Cbp7 + 6103515625));
+  const L50 = (Lbp - 50) * (Lbp - 50);
+  const SL = 1 + (0.015 * L50) / Math.sqrt(20 + L50), SC = 1 + 0.045 * Cbp, SH = 1 + 0.015 * Cbp * T;
+  const RT = -Math.sin(2 * dTheta * rad) * RC;
+  return Math.sqrt(Math.pow(dLp / SL, 2) + Math.pow(dCp / SC, 2) + Math.pow(dHp / SH, 2) + RT * (dCp / SC) * (dHp / SH));
+}
+function trimmedMean(arr, frac=0.15){
+  if (!arr.length) return 0;
+  const s = [...arr].sort((a, b) => a - b);
+  const k = Math.floor(s.length * frac);
+  const sub = s.slice(k, Math.max(k + 1, s.length - k));
+  return sub.reduce((acc, v) => acc + v, 0) / sub.length;
+}
+
+// ======================== 3. OPTICAL CALIBRATION (WB + SVCM + ROOT-POLY 3x6) ========================
+function solveLinearSystem(A, b){
+  const n = b.length, M = A.map((row, i) => [...row, b[i]]);
+  for (let col = 0; col < n; col++){
+    let piv = col;
+    for (let r = col + 1; r < n; r++) if (Math.abs(M[r][col]) > Math.abs(M[piv][col])) piv = r;
+    [M[col], M[piv]] = [M[piv], M[col]];
+    const diag = Math.abs(M[col][col]) < 1e-12 ? 1e-12 : M[col][col];
+    for (let r = col + 1; r < n; r++){
+      const factor = M[r][col] / diag;
+      for (let k = col; k <= n; k++) M[r][k] -= factor * M[col][k];
+    }
+  }
+  const x = new Array(n).fill(0);
+  for (let i = n - 1; i >= 0; i--){
+    let s = M[i][n];
+    for (let j = i + 1; j < n; j++) s -= M[i][j] * x[j];
+    x[i] = s / (Math.abs(M[i][i]) < 1e-12 ? 1e-12 : M[i][i]);
+  }
+  return x;
+}
+function fitSvcmPlane(corners){
+  if (!corners || corners.length < 3) return null;
+  const planes = [0, 1, 2].map((ch) => {
+    const ATA = [[0,0,0],[0,0,0],[0,0,0]], ATb = [0,0,0];
+    corners.forEach((pt) => {
+      const obsL = Math.max(0.02, srgbToLin(pt.obsRgb[ch]));
+      const refL = srgbToLin(pt.refRgb[ch]);
+      const gain = clamp(refL / obsL, 0.25, 4.0);
+      const v = [1, pt.x, pt.y];
+      for (let i=0;i<3;i++){ ATb[i] += v[i]*gain; for (let j=0;j<3;j++) ATA[i][j] += v[i]*v[j]; }
+    });
+    for (let i=0;i<3;i++) ATA[i][i] += 1e-6;
+    return solveLinearSystem(ATA, ATb);
+  });
+  return (x, y, rgb) => [0, 1, 2].map((ch) => {
+    const w = planes[ch];
+    const g = clamp(w[0] + w[1]*x + w[2]*y, 0.25, 4.0);
+    return linToSrgb(srgbToLin(rgb[ch]) * g);
+  });
+}
+function fitNeutralCalibrator(whiteObs, grayObs, blackObs){
+  if (!whiteObs && !grayObs && !blackObs) return (rgb) => [...rgb];
+  if (whiteObs && blackObs){
+    const wR = NEUTRAL_REF.white.map(srgbToLin), wO = whiteObs.map(srgbToLin);
+    const bR = NEUTRAL_REF.black.map(srgbToLin), bO = blackObs.map(srgbToLin);
+    return (rgb) => [0,1,2].map(c => {
+      const x = srgbToLin(rgb[c]);
+      const spanO = Math.max(0.04, wO[c] - bO[c]);
+      const lin = bR[c] + (x - bO[c]) * ((wR[c] - bR[c]) / spanO);
+      return linToSrgb(clamp(lin, 0, 1));
+    });
+  }
+  const refPt = whiteObs ? { obs: whiteObs, ref: NEUTRAL_REF.white } : { obs: grayObs, ref: NEUTRAL_REF.gray };
+  const g = [0,1,2].map(c => clamp(srgbToLin(refPt.ref[c]) / Math.max(0.015, srgbToLin(refPt.obs[c])), 0.25, 3.6));
+  return (rgb) => [0,1,2].map(c => linToSrgb(srgbToLin(rgb[c]) * g[c]));
+}
+function fitRootPolyCalibrator(samples, whitePair, grayObs, blackObs){
+  if (!samples || samples.length < 4){
+    return fitNeutralCalibrator(whitePair ? whitePair.obs : null, grayObs, blackObs);
+  }
+  const feat = (rgb) => {
+    const r = srgbToLin(rgb[0]), g = srgbToLin(rgb[1]), b = srgbToLin(rgb[2]);
+    return [r, g, b, Math.sqrt(r*g), Math.sqrt(g*b), Math.sqrt(r*b)];
+  };
+  const gPrior = [0,1,2].map(c => whitePair ? clamp(srgbToLin(whitePair.ref[c]) / Math.max(0.015, srgbToLin(whitePair.obs[c])), 0.35, 3.2) : 1.0);
+  const lam = 0.0005;
+  const DDT = Array.from({length:6}, (_,i) => Array.from({length:6}, (__,j) => i===j ? lam : 0));
+  const IDT = [Array(6).fill(0), Array(6).fill(0), Array(6).fill(0)];
+  for (let ch=0; ch<3; ch++) IDT[ch][ch] = lam * gPrior[ch];
+  samples.forEach(({obs, ref}) => {
+    const f = feat(obs), t = ref.map(srgbToLin);
+    for (let i=0;i<6;i++){
+      for (let j=0;j<6;j++) DDT[i][j] += f[i] * f[j];
+      for (let ch=0;ch<3;ch++) IDT[ch][i] += t[ch] * f[i];
+    }
+  });
+  const T = [0,1,2].map(ch => solveLinearSystem(DDT, IDT[ch]));
+  return (rgb) => {
+    const f = feat(rgb);
+    return [0,1,2].map(ch => {
+      let lin = 0; for (let i=0;i<6;i++) lin += T[ch][i] * f[i];
+      return linToSrgb(clamp(lin, 0, 1));
+    });
+  };
+}
+
+// ======================== 4. PCHIP 3D CURVE COMPILER & UNIVERSAL SOLVER ========================
+function buildPchipSlopes(xs, ys){
+  const n = xs.length, d = Array(n).fill(0);
+  if (n < 2) return d;
+  const h = [], del = [];
+  for (let i=0;i<n-1;i++){ h.push(xs[i+1]-xs[i]); del.push((ys[i+1]-ys[i])/Math.max(1e-6, h[i])); }
+  if (n === 2){ d[0]=del[0]; d[1]=del[0]; return d; }
+  for (let i=1;i<n-1;i++){
+    if (del[i-1]*del[i] > 0){
+      const w1 = 2*h[i]+h[i-1], w2 = h[i]+2*h[i-1];
+      d[i] = (w1+w2) / (w1/del[i-1] + w2/del[i]);
+    }
+  }
+  const endS = (h0,h1,d0,d1) => {
+    let s = ((2*h0+h1)*d0 - h0*d1)/(h0+h1);
+    if (Math.sign(s) !== Math.sign(d0)) s = 0;
+    else if (Math.sign(d0) !== Math.sign(d1) && Math.abs(s) > 3*Math.abs(d0)) s = 3*d0;
+    return s;
+  };
+  d[0] = endS(h[0],h[1],del[0],del[1]);
+  d[n-1] = endS(h[n-2],h[n-3],del[n-2],del[n-3]);
+  return d;
+}
+function evalPchip(xs, ys, ds, x){
+  const n = xs.length;
+  if (x <= xs[0]) return ys[0];
+  if (x >= xs[n-1]) return ys[n-1];
+  let i = 0; while (i < n-2 && x > xs[i+1]) i++;
+  const h = xs[i+1]-xs[i], t = (x - xs[i]) / h;
+  return (1+2*t)*(1-t)*(1-t)*ys[i] + t*(1-t)*(1-t)*h*ds[i] + t*t*(3-2*t)*ys[i+1] + t*t*(t-1)*h*ds[i+1];
+}
+function compileCurve(pts){
+  const sorted = [...pts].sort((a,b) => a.pH - b.pH);
+  const xs = sorted.map(p=>p.pH), Ls = sorted.map(p=>p.L), as = sorted.map(p=>p.a), bs = sorted.map(p=>p.b);
+  const dL = buildPchipSlopes(xs,Ls), da = buildPchipSlopes(xs,as), db = buildPchipSlopes(xs,bs);
+  const evalAt = (ph) => ({ pH: ph, L: evalPchip(xs,Ls,dL,ph), a: evalPchip(xs,as,da,ph), b: evalPchip(xs,bs,db,ph) });
+  const minPH = xs[0], maxPH = xs[xs.length-1];
+  const grid = [], step = 0.025;
+  for (let ph = minPH; ph <= maxPH + 1e-6; ph += step){
+    grid.push(evalAt(Math.min(maxPH, Math.round(ph*1000)/1000)));
+  }
+  let maxSens = 0;
+  for (let i=0;i<grid.length;i++){
+    const lo = grid[Math.max(0,i-1)], hi = grid[Math.min(grid.length-1,i+1)];
+    grid[i].sens = ciede2000(lo, hi) / Math.max(0.01, hi.pH - lo.pH);
+    if (grid[i].sens > maxSens) maxSens = grid[i].sens;
+  }
+  let activeStart = minPH;
+  for (let i=1;i<sorted.length-1;i++){
+    if (ciede2000(sorted[0], sorted[i]) < 2.4) activeStart = sorted[i].pH;
+    else break;
+  }
+  let activeEnd = maxPH;
+  for (let i=sorted.length-2;i>0;i--){
+    if (ciede2000(sorted[sorted.length-1], sorted[i]) < 1.8) activeEnd = sorted[i].pH;
+    else break;
+  }
+  // Sample 4 Gamut-specific swatches evenly across active curve for printed Reference Card
+  const gamutPts = [0.05, 0.38, 0.72, 0.98].map(frac => {
+    const pTarget = activeStart + frac * (activeEnd - activeStart);
+    const pt = evalAt(pTarget);
+    return { pH: pTarget, lab: pt, rgb: labToRgb(pt.L, pt.a, pt.b), label: `pH ${fmtNum(pTarget,1)}` };
+  });
+  return { sorted, evalAt, grid, minPH, maxPH, activeStart, activeEnd, maxSens, gamutPts };
+}
+function predictUniversalPH(labObs, compiled){
+  const { grid, evalAt, sorted, minPH, maxPH, activeStart, activeEnd } = compiled;
+  let bestIdx = 0, bestDE = 1e9;
+  for (let i=0;i<grid.length;i++){
+    const d = ciede2000(labObs, grid[i]);
+    if (d < bestDE){ bestDE = d; bestIdx = i; }
+  }
+  const lo = Math.max(minPH, grid[bestIdx].pH - 0.03), hi = Math.min(maxPH, grid[bestIdx].pH + 0.03);
+  let finePH = grid[bestIdx].pH, fineDE = bestDE;
+  for (let ph = lo; ph <= hi + 1e-6; ph += 0.002){
+    const d = ciede2000(labObs, evalAt(ph));
+    if (d < fineDE){ fineDE = d; finePH = ph; }
+  }
+  const sens = grid[bestIdx].sens || 0;
+  const matchPct = Math.round(100 * Math.exp(-Math.pow(fineDE / 9.5, 2)));
+  const isFlatLow = activeStart > minPH && finePH <= activeStart + 0.05;
+  const isFlatHigh = activeEnd < maxPH && finePH >= activeEnd - 0.05;
+  const pHText = isFlatLow ? `pH ≤ ${fmtNum(activeStart)}`
+    : isFlatHigh ? `pH ≥ ${fmtNum(activeEnd)}`
+    : `pH ${fmtNum(finePH)}`;
+  const dBase = ciede2000(labObs, sorted[0]);
+  return { pHNum: finePH, pHText, dPerp: fineDE, dBase, matchPct, sens, isFlat: isFlatLow || isFlatHigh };
+}
+
+// ======================== 5. PURE-JS ISO/IEC 18004 QR GENERATOR (V1..V16 ECC-L) ========================
+const QR_VER_L = [
+  null,
+  [26,7,1,19,0,0,[]], [44,10,1,34,0,0,[6,18]], [70,15,1,55,0,0,[6,22]], [100,20,1,80,0,0,[6,26]],
+  [134,26,1,108,0,0,[6,30]], [172,18,2,68,0,0,[6,34]], [196,20,2,78,0,0,[6,22,38]], [242,24,2,97,0,0,[6,24,42]],
+  [292,30,2,116,0,0,[6,26,46]], [346,18,2,68,2,69,[6,28,50]], [404,20,4,81,0,0,[6,30,54]], [466,24,2,92,2,93,[6,32,58]],
+  [532,26,4,107,0,0,[6,34,62]], [581,30,3,115,1,116,[6,26,46,66]], [655,22,5,87,1,88,[6,26,48,70]], [733,24,5,98,1,99,[6,26,50,74]]
+];
+const GF_EXP = new Uint8Array(512), GF_LOG = new Uint8Array(256);
+(function initGF(){
+  let x = 1;
+  for (let i=0;i<255;i++){ GF_EXP[i]=x; GF_EXP[i+255]=x; GF_LOG[x]=i; x<<=1; if(x&256) x^=0x11d; }
+  GF_EXP[510]=GF_EXP[0]; GF_EXP[511]=GF_EXP[1];
+})();
+function gfMul(a,b){ return (a===0||b===0)?0:GF_EXP[GF_LOG[a]+GF_LOG[b]]; }
+function rsComputeEC(data, ecLen){
+  let g = [1];
+  for (let i=0;i<ecLen;i++){
+    const next = new Array(g.length+1).fill(0), root = GF_EXP[i];
+    for (let j=0;j<g.length;j++){ next[j]^=g[j]; next[j+1]^=gfMul(g[j],root); }
+    g = next;
+  }
+  const res = new Uint8Array(ecLen);
+  for (let i=0;i<data.length;i++){
+    const factor = data[i] ^ res[0];
+    for (let j=0;j<ecLen-1;j++) res[j] = res[j+1] ^ gfMul(g[j+1], factor);
+    res[ecLen-1] = gfMul(g[ecLen], factor);
+  }
+  return res;
+}
+function encodeQRMatrix(text){
+  const bytes = new TextEncoder().encode(text);
+  let ver = 1;
+  for (; ver <= 16; ver++){
+    const t = QR_VER_L[ver], dataBytes = t[2]*t[3] + t[4]*t[5];
+    if (bytes.length * 8 + (ver <= 9 ? 12 : 20) <= dataBytes * 8) break;
+  }
+  if (ver > 16) ver = 16;
+  const [, ecPerBlk, b1, d1, b2, d2, align] = QR_VER_L[ver];
+  const dataBytes = b1*d1 + b2*d2, maxBytes = dataBytes - (ver <= 9 ? 2 : 3);
+  const payload = bytes.length > maxBytes ? bytes.slice(0, maxBytes) : bytes;
+  const bits = [], pushBits = (val, len) => { for (let i=len-1;i>=0;i--) bits.push((val>>i)&1); };
+  pushBits(0b0100, 4); pushBits(payload.length, ver <= 9 ? 8 : 16);
+  for (const by of payload) pushBits(by, 8);
+  const rem = Math.min(4, dataBytes*8 - bits.length);
+  for (let i=0;i<rem;i++) bits.push(0);
+  while (bits.length % 8 !== 0) bits.push(0);
+  const dataCW = [];
+  for (let i=0;i<bits.length;i+=8){ let v=0; for(let k=0;k<8;k++) v=(v<<1)|bits[i+k]; dataCW.push(v); }
+  for (let i=0; dataCW.length < dataBytes; i++) dataCW.push(i&1 ? 0x11 : 0xec);
+  const dataBlocks = [], ecBlocks = []; let off = 0;
+  for (let i=0;i<b1;i++){ const blk=dataCW.slice(off,off+d1); off+=d1; dataBlocks.push(blk); ecBlocks.push(rsComputeEC(blk,ecPerBlk)); }
+  for (let i=0;i<b2;i++){ const blk=dataCW.slice(off,off+d2); off+=d2; dataBlocks.push(blk); ecBlocks.push(rsComputeEC(blk,ecPerBlk)); }
+  const codewords = [], maxD = Math.max(d1, d2);
+  for (let i=0;i<maxD;i++) for (const blk of dataBlocks) if (i<blk.length) codewords.push(blk[i]);
+  for (let i=0;i<ecPerBlk;i++) for (const ec of ecBlocks) codewords.push(ec[i]);
+  const N = 17 + 4 * ver;
+  const mod = Array.from({length:N}, ()=>new Array(N).fill(0));
+  const isFn = Array.from({length:N}, ()=>new Array(N).fill(0));
+  const setFn = (r,c,v) => { mod[r][c]=v?1:0; isFn[r][c]=1; };
+  const putFinder = (r0,c0) => {
+    for (let r=-1;r<=7;r++) for (let c=-1;c<=7;c++){
+      const rr=r0+r, cc=c0+c;
+      if (rr<0||rr>=N||cc<0||cc>=N) continue;
+      setFn(rr,cc,(r>=0&&r<=6&&c>=0&&c<=6)&&(r===0||r===6||c===0||c===6||(r>=2&&r<=4&&c>=2&&c<=4)));
+    }
+  };
+  putFinder(0,0); putFinder(0,N-7); putFinder(N-7,0);
+  for (let r of align) for (let c of align){
+    if (isFn[r][c]) continue;
+    for (let dr=-2;dr<=2;dr++) for (let dc=-2;dc<=2;dc++) setFn(r+dr,c+dc,Math.max(Math.abs(dr),Math.abs(dc))!==1);
+  }
+  for (let i=8;i<N-8;i++){ setFn(6,i,(i&1)===0); setFn(i,6,(i&1)===0); }
+  setFn(N-8, 8, 1);
+  for (let i=0;i<9;i++){ if(!isFn[8][i]) isFn[8][i]=1; if(!isFn[i][8]) isFn[i][8]=1; }
+  for (let i=N-8;i<N;i++){ isFn[8][i]=1; isFn[i][8]=1; }
+  if (ver >= 7) for (let r=0;r<6;r++) for (let c=N-11;c<N-8;c++){ isFn[r][c]=1; isFn[c][r]=1; }
+  const bitStream = []; for (const cw of codewords) for (let b=7;b>=0;b--) bitStream.push((cw>>b)&1);
+  let bitIdx = 0;
+  for (let right=N-1; right>=1; right-=2){
+    if (right===6) right=5;
+    for (let vert=0; vert<N; vert++) for (let j=0;j<2;j++){
+      const c = right - j, upward = ((right + 1) & 2) === 0, r = upward ? (N - 1 - vert) : vert;
+      if (!isFn[r][c]) mod[r][c] = bitIdx < bitStream.length ? bitStream[bitIdx++] : 0;
+    }
+  }
+  const applyVersion = (m) => {
+    if (ver < 7) return;
+    let d = ver << 12; for (let i=17;i>=12;i--) if (d & (1<<i)) d ^= (0x1f25 << (i-12));
+    const vb = (ver << 12) | d;
+    for (let i=0;i<18;i++){ const bit=(vb>>i)&1, a=Math.floor(i/3), b=N-11+(i%3); m[a][b]=bit; m[b][a]=bit; }
+  };
+  const applyFormat = (m, maskIdx) => {
+    const data = (1 << 3) | maskIdx; let d = data << 10;
+    for (let i=14;i>=10;i--) if (d & (1<<i)) d ^= (0x537 << (i-10));
+    const fb = ((data << 10) | d) ^ 0x5412;
+    for (let i=0;i<6;i++) m[8][i] = (fb >> (14 - i)) & 1;
+    m[8][7] = (fb >> 8) & 1; m[8][8] = (fb >> 7) & 1; m[7][8] = (fb >> 6) & 1;
+    for (let i=0;i<6;i++) m[5 - i][8] = (fb >> (5 - i)) & 1;
+    for (let i=0;i<7;i++) m[N - 1 - i][8] = (fb >> (14 - i)) & 1;
+    for (let i=0;i<8;i++) m[8][N - 8 + i] = (fb >> (7 - i)) & 1;
+  };
+  const maskFns = [
+    (r,c)=>(r+c)%2===0, (r,c)=>r%2===0, (r,c)=>c%3===0, (r,c)=>(r+c)%3===0,
+    (r,c)=>(Math.floor(r/2)+Math.floor(c/3))%2===0, (r,c)=>((r*c)%2+(r*c)%3)===0,
+    (r,c)=>(((r*c)%2+(r*c)%3)%2)===0, (r,c)=>(((r+c)%2+(r*c)%3)%2)===0
+  ];
+  let bestScore = 1e12, bestM = null;
+  for (let mIdx=0; mIdx<8; mIdx++){
+    const cand = mod.map((row,r) => row.map((v,c) => (!isFn[r][c] && maskFns[mIdx](r,c)) ? (v^1) : v));
+    applyFormat(cand, mIdx); applyVersion(cand);
+    let p=0;
+    for (let r=0;r<N;r++){ let run=1; for(let c=1;c<N;c++){ if(cand[r][c]===cand[r][c-1]) run++; else{ if(run>=5)p+=run-2; run=1; }} if(run>=5)p+=run-2; }
+    for (let c=0;c<N;c++){ let run=1; for(let r=1;r<N;r++){ if(cand[r][c]===cand[r-1][c]) run++; else{ if(run>=5)p+=run-2; run=1; }} if(run>=5)p+=run-2; }
+    for (let r=0;r<N-1;r++) for (let c=0;c<N-1;c++){ const s=cand[r][c]+cand[r][c+1]+cand[r+1][c]+cand[r+1][c+1]; if(s===0||s===4)p+=3; }
+    if (p < bestScore){ bestScore = p; bestM = cand; }
+  }
+  return { ver, size: N, mat: bestM, bytesLen: payload.length, truncated: bytes.length > maxBytes };
+}
+
+// ======================== 6. APPLICATION STATE ========================
+let state = {
+  mode: "universal",
+  indicatorId: "curcumin_4h",
+  indicatorName: INDICATOR_LIBRARY.curcumin_4h.name,
+  isCustomCurve: false,
+  points: JSON.parse(JSON.stringify(INDICATOR_LIBRARY.curcumin_4h.points)),
+  compiled: null,
+  lot: "P9-4H",
+  exp: "2026-12",
+  t1: 6.6,
+  t2: 7.5,
+  geom: "square",
+  light: "d65"
+};
+
+let photoState = { img: null, pickMode: "film", white: null, gray: null, black: null, gamuts: [null, null, null, null], film: null };
+let studioPhotoState = { img: null, pickWhite: false, white: null, points: [] };
+let historyLog = [];
+try { historyLog = JSON.parse(localStorage.getItem("ph_universal_log_v4") || "[]"); } catch(e){ historyLog = []; }
+
+function evaluateDecision(pred){
+  const m = MODES[state.mode];
+  if (m.ruleType === "lab"){
+    if (pred.matchPct < 55) return { tier: "warn", badge: `LỆCH CHUẨN (${pred.matchPct}%)`, title: "Màu đo khác xa đường chuẩn đã nạp", advice: `ΔE₀₀(⊥) = ${fmtNum(pred.dPerp,1)} — kiểm tra xem ảnh có bị chói, lẫn tạp chất màu, hoặc chọn đúng chất chỉ thị hay chưa.` };
+    if (pred.matchPct < 75) return { tier: "warn", badge: `KHỚP TRUNG BÌNH (${pred.matchPct}%)`, title: "Kết quả tham khảo (lệch nhẹ ánh sáng/nền)", advice: "Khuyến nghị chấm thêm Ô Xám/Đen hoặc các ô màu Gamut trên viền thẻ để nâng chuẩn Root-Polynomial 3×6." };
+    return { tier: "lab", badge: `ĐẠT CHUẨN LAB (${pred.matchPct}%)`, title: `Định lượng khớp tốt trên đường chuẩn ${state.indicatorName}`, advice: `Độ nhạy cục bộ ${fmtNum(pred.sens,1)} ΔE₀₀/pH • Sai lệch hình học ΔE₀₀(⊥) = ${fmtNum(pred.dPerp,2)}.` };
+  }
+  if (m.ruleType === "upper"){
+    if (pred.pHNum < state.t1) return { tier: "normal", ...m.msg[0] };
+    if (pred.pHNum < state.t2) return { tier: "warn", ...m.msg[1] };
+    return { tier: "danger", ...m.msg[2] };
+  }
+  // Band-pass 2-sided window (water/agriculture)
+  if (pred.pHNum < state.t1) return { tier: "warn", ...m.msg[0] };
+  if (pred.pHNum <= state.t2) return { tier: "normal", ...m.msg[1] };
+  return { tier: "danger", ...m.msg[2] };
+}
+
+function buildConfigUrl(){
+  const mChar = { universal:"u", wound:"w", food:"f", water:"a" }[state.mode] || "u";
+  // Fast short link when using standard thesis default without custom curve
+  if (!state.isCustomCurve && state.indicatorId === "curcumin_4h" && state.mode === "wound"){
+    return `${BASE_QR_URL}?l=${encodeURIComponent(state.lot)}&a1=0.105&a2=14.3&x0=7.6&dx=0.254&e=${encodeURIComponent(state.exp)}`;
+  }
+  const cleanName = state.indicatorName.replace(/[|:;]/g, " ").slice(0, 28);
+  const compactPts = state.points.map(p => `${Number(p.pH.toFixed(1))}:${p.L.toFixed(1)},${p.a.toFixed(1)},${p.b.toFixed(1)}`).join(";");
+  const cfgStr = `m:${mChar}|n:${cleanName}|l:${state.lot}|e:${state.exp}|t:${state.t1},${state.t2}|s:${state.geom}|p:${compactPts}`;
+  return `${BASE_QR_URL}?cfg=${encodeURIComponent(cfgStr)}`;
+}
+
+// ======================== 7. CARD & CURVE VISUALIZATION RENDERERS ========================
+function rebuildCurveAndUI(){
+  state.compiled = compileCurve(state.points);
+  const { minPH, maxPH, sorted, gamutPts, maxSens } = state.compiled;
+  const stops = sorted.map(pt => `rgb(${labToRgb(pt.L, pt.a, pt.b).join(",")}) ${((pt.pH - minPH)/Math.max(0.1, maxPH - minPH)*100).toFixed(1)}%`);
+  document.documentElement.style.setProperty("--scale", `linear-gradient(90deg, ${stops.join(",")})`);
+
+  // Header & Mode labels
+  const m = MODES[state.mode];
+  document.getElementById("modePill").textContent = m.label;
+  document.getElementById("modeDisclaimer").textContent = m.disclaimer;
+  document.getElementById("activeIndicatorMeta").innerHTML = `Chỉ thị: <b>${state.indicatorName}</b> • Dải pH ${fmtNum(minPH)}–${fmtNum(maxPH)}`;
+  document.getElementById("brandSub").textContent = `${state.indicatorName.split("(")[0].trim().slice(0,24)} • pH ${fmtNum(minPH)}–${fmtNum(maxPH)}`;
+  document.getElementById("mobileLotChip").textContent = state.lot;
+
+  const isExp = state.exp < "2026-11";
+  const qB = document.getElementById("qrStatusBadge");
+  qB.textContent = isExp ? `HẾT HẠN (${state.exp})` : `OK • Lô ${state.lot} • HSD ${state.exp}`;
+  qB.className = isExp ? "badge badge-red mono" : "badge badge-green mono";
+
+  // Segment labels on gauge
+  const segEls = document.querySelectorAll("#measSegs span");
+  m.segLabels.forEach((txt, i) => { if(segEls[i]) segEls[i].textContent = txt; });
+  document.getElementById("measMinTick").textContent = fmtNum(minPH);
+  document.getElementById("measMidTick").textContent = fmtNum((minPH+maxPH)/2);
+  document.getElementById("measMaxTick").textContent = fmtNum(maxPH);
+
+  // Studio gamut pick buttons in Panel Measure
+  const gWrap = document.getElementById("gamutPickBtns");
+  gWrap.innerHTML = gamutPts.map((g, i) => {
+    const activeCls = photoState.pickMode === `g${i}` ? "btn-primary" : "";
+    return `<button data-pick="g${i}" class="btn btn-sm pick-btn ${activeCls}" type="button"><span class="swatch-dot" style="background:rgb(${g.rgb.join(",")})"></span> ${g.label}</button>`;
+  }).join("");
+  gWrap.querySelectorAll(".pick-btn").forEach(btn => btn.addEventListener("click", () => selectPickMode(btn.dataset.pick)));
+
+  // Threshold inputs & labels
+  document.getElementById("cfgLot").value = state.lot;
+  document.getElementById("cfgExp").value = state.exp;
+  document.getElementById("cfgT1").value = state.t1;
+  document.getElementById("cfgT2").value = state.t2;
+  const rowTh = document.getElementById("thresholdInputsRow");
+  if (m.ruleType === "lab"){ rowTh.classList.add("hidden"); }
+  else {
+    rowTh.classList.remove("hidden");
+    document.getElementById("lblThresh1").textContent = m.ruleType === "band" ? "pH Thấp nhất đạt chuẩn (Min):" : "Ngưỡng Mức 1 → 2 (Cảnh báo sớm):";
+    document.getElementById("lblThresh2").textContent = m.ruleType === "band" ? "pH Cao nhất đạt chuẩn (Max):" : "Ngưỡng Mức 2 → 3 (Nguy cơ cao):";
+  }
+
+  // Paste box sync
+  document.getElementById("pasteName").value = state.indicatorName;
+  if (document.getElementById("pasteFmt").value === "lab"){
+    document.getElementById("pasteArea").value = sorted.map(p => `${p.pH.toFixed(1)}\t${p.L.toFixed(2)}\t${p.a.toFixed(2)}\t${p.b.toFixed(2)}`).join("\n");
+  } else {
+    document.getElementById("pasteArea").value = sorted.map(p => { const c=labToRgb(p.L,p.a,p.b); return `${p.pH.toFixed(1)}\t${c[0]}\t${c[1]}\t${c[2]}`; }).join("\n");
+  }
+  document.getElementById("curveStatsBadge").textContent = `${sorted.length} mốc • Max ${fmtNum(maxSens,1)} ΔE/pH`;
+
+  // Sync Simulator Slider
+  const sl = document.getElementById("simPhSlider");
+  sl.min = minPH; sl.max = maxPH;
+  if (parseFloat(sl.value) < minPH || parseFloat(sl.value) > maxPH) sl.value = ((minPH + maxPH)/2).toFixed(1);
+  document.getElementById("simMinTick").textContent = fmtNum(minPH);
+  document.getElementById("simMidTick").textContent = fmtNum((minPH+maxPH)/2);
+  document.getElementById("simMaxTick").textContent = fmtNum(maxPH);
+  document.getElementById("simSlMin").textContent = fmtNum(minPH);
+  document.getElementById("simSlMax").textContent = fmtNum(maxPH);
+
+  drawCurveDiagnostics();
+  drawSmartCardPreview();
+  runSim();
+  if (photoState.film) computePhotoMeasurement(false);
+}
+
+function drawCurveDiagnostics(){
+  const cv = document.getElementById("curveChartCanvas"), ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height;
+  ctx.fillStyle = "#f8fafc"; ctx.fillRect(0,0,W,H);
+  const { grid, sorted, minPH, maxPH, maxSens } = state.compiled;
+
+  // Top continuous strip
+  const sx=18, sy=12, sw=W-36, sh=22;
+  grid.forEach((pt, idx) => {
+    const x0 = sx + (idx / grid.length) * sw;
+    ctx.fillStyle = `rgb(${labToRgb(pt.L, pt.a, pt.b).join(",")})`;
+    ctx.fillRect(x0, sy, sw/grid.length + 1, sh);
+  });
+  ctx.strokeStyle="#334155"; ctx.lineWidth=1; ctx.strokeRect(sx, sy, sw, sh);
+
+  // Left Subplot: Sensitivity ΔE00/pH
+  const px=42, py=52, pw=W*0.48-48, ph=H-78;
+  ctx.fillStyle="#ffffff"; ctx.fillRect(px, py, pw, ph);
+  ctx.strokeStyle="#cbd5e1"; ctx.strokeRect(px, py, pw, ph);
+  const yMax = Math.max(8, Math.ceil(maxSens * 1.15));
+  ctx.beginPath();
+  grid.forEach((pt, idx) => {
+    const x = px + ((pt.pH - minPH)/Math.max(0.1, maxPH - minPH)) * pw;
+    const y = py + ph - (pt.sens / yMax) * ph;
+    if (idx===0) ctx.moveTo(x, py+ph);
+    ctx.lineTo(x, y);
+  });
+  ctx.lineTo(px+pw, py+ph); ctx.closePath();
+  ctx.fillStyle = "rgba(242, 184, 27, 0.35)"; ctx.fill();
+  ctx.beginPath();
+  grid.forEach((pt, idx) => {
+    const x = px + ((pt.pH - minPH)/Math.max(0.1, maxPH - minPH)) * pw;
+    const y = py + ph - (pt.sens / yMax) * ph;
+    if (idx===0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle="#0b1526"; ctx.lineWidth=2; ctx.stroke();
+  ctx.fillStyle="#334155"; ctx.font="bold 10.5px sans-serif"; ctx.textAlign="center";
+  ctx.fillText("Độ nhạy ΔE₀₀ / pH", px+pw/2, py-6);
+  ctx.font="10px monospace"; ctx.fillText(fmtNum(minPH), px, py+ph+14); ctx.fillText(fmtNum(maxPH), px+pw, py+ph+14);
+  ctx.textAlign="right"; ctx.fillText(yMax, px-4, py+10); ctx.fillText("0", px-4, py+ph);
+
+  // Right Subplot: 2D (a*, b*) Trajectory Loop
+  const rx=W*0.56, ry=52, rw=W-rx-18, rh=ph;
+  ctx.fillStyle="#ffffff"; ctx.fillRect(rx, ry, rw, rh);
+  ctx.strokeStyle="#cbd5e1"; ctx.strokeRect(rx, ry, rw, rh);
+  let minA=-25, maxA=25, minB=-25, maxB=35;
+  grid.forEach(p => { minA=Math.min(minA,p.a-6); maxA=Math.max(maxA,p.a+6); minB=Math.min(minB,p.b-6); maxB=Math.max(maxB,p.b+6); });
+  const span = Math.max(maxA - minA, maxB - minB, 30);
+  const midA = (minA + maxA)/2, midB = (minB + maxB)/2;
+  const mapX = (a) => rx + rw/2 + ((a - midA)/span) * (rw - 24);
+  const mapY = (b) => ry + rh/2 - ((b - midB)/span) * (rh - 24);
+  ctx.strokeStyle="#e2e8f0"; ctx.beginPath();
+  ctx.moveTo(mapX(0), ry); ctx.lineTo(mapX(0), ry+rh);
+  ctx.moveTo(rx, mapY(0)); ctx.lineTo(rx+rw, mapY(0)); ctx.stroke();
+  ctx.beginPath();
+  grid.forEach((pt, idx) => { const x=mapX(pt.a), y=mapY(pt.b); if(idx===0)ctx.moveTo(x,y); else ctx.lineTo(x,y); });
+  ctx.strokeStyle="#0f2c3a"; ctx.lineWidth=2; ctx.stroke();
+  sorted.forEach((pt) => {
+    const x=mapX(pt.a), y=mapY(pt.b);
+    ctx.fillStyle=`rgb(${labToRgb(pt.L, pt.a, pt.b).join(",")})`;
+    ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle="#0b1526"; ctx.lineWidth=1; ctx.stroke();
+  });
+  ctx.fillStyle="#334155"; ctx.font="bold 10.5px sans-serif"; ctx.textAlign="center";
+  ctx.fillText("Quỹ đạo (a*, b*)", rx+rw/2, ry-6);
+  ctx.font="10px sans-serif"; ctx.fillText("−a* (Lục) ←  a*  → +a* (Đỏ)", rx+rw/2, ry+rh+14);
+}
+
+// Render Standardized Card onto any canvas (used for Preview, High-Res Download, and Sim with lighting)
+function renderPatchCanvas(ctx, size, opts){
+  const { geom="square", illFn=(rgb)=>rgb, lightCfg=null, qrObj=null, truePh=null, onPixelSample=null } = opts;
+  const pad = size * 0.05;
+  const cw = size - 2*pad, ch = size - 2*pad;
+  const s = cw / 400; // canonical 400-unit card coordinates!
+
+  ctx.fillStyle = "#e2e8f0"; ctx.fillRect(0, 0, size, size);
+  const cardWhite = (x, y) => illFn([252, 252, 252], x, y);
+  // Base background (approximate with center light)
+  ctx.fillStyle = `rgb(${cardWhite(0, 0).join(",")})`;
+  ctx.strokeStyle = "#475569"; ctx.lineWidth = Math.max(1.5, 2*s);
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(pad, pad, cw, ch, 12*s); else ctx.rect(pad, pad, cw, ch);
+  ctx.fill(); ctx.stroke();
+
+  // If gradient shading active, paint subtle shading overlay on card surface
+  if (lightCfg && lightCfg.grad){
+    const gr = ctx.createLinearGradient(pad, pad, pad+cw, pad+ch);
+    gr.addColorStop(0, "rgba(255,250,235,0.22)");
+    gr.addColorStop(0.5, "rgba(255,255,255,0)");
+    gr.addColorStop(1, "rgba(15,23,42,0.28)");
+    ctx.fillStyle = gr; ctx.fillRect(pad, pad, cw, ch);
+  }
+
+  // 4 Corner Fiducials + Corner White SVCM sampling coordinates
+  const fid = 32*s, mrg = 14*s;
+  const fidPos = [[pad+mrg, pad+mrg], [pad+cw-mrg-fid, pad+mrg], [pad+mrg, pad+ch-mrg-fid], [pad+cw-mrg-fid, pad+ch-mrg-fid]];
+  const svcmCorners = [];
+  fidPos.forEach(([fx, fy]) => {
+    const nx = ((fx + fid/2) - size/2) / size, ny = ((fy + fid/2) - size/2) / size;
+    const blk = illFn([20, 20, 20], nx, ny), wht = illFn([252, 252, 252], nx, ny);
+    ctx.fillStyle = `rgb(${blk.join(",")})`; ctx.fillRect(fx, fy, fid, fid);
+    ctx.fillStyle = `rgb(${wht.join(",")})`; ctx.fillRect(fx+6*s, fy+6*s, fid-12*s, fid-12*s);
+    ctx.fillStyle = `rgb(${blk.join(",")})`; ctx.fillRect(fx+11*s, fy+11*s, fid-22*s, fid-22*s);
+    svcmCorners.push({ x: nx, y: ny, refRgb: [252,252,252], obsRgb: wht });
+  });
+
+  // Header text
+  ctx.fillStyle = "#0b1526"; ctx.font = `800 ${Math.round(12*s)}px sans-serif`; ctx.textAlign = "center";
+  ctx.fillText("UNIVERSAL pH COLORIMETRIC CARD", pad + cw/2, pad + 24*s);
+  ctx.font = `600 ${Math.round(9.5*s)}px monospace`; ctx.fillStyle = "#475569";
+  const shortInd = state.indicatorName.split("(")[0].trim().slice(0,22);
+  ctx.fillText(`${shortInd} | Lot: ${state.lot} | HSD: ${state.exp}`, pad + cw/2, pad + 38*s);
+
+  const drawSwatch = (xU, yU, wU, hU, refRgb, lbl) => {
+    const x = pad + xU*s, y = pad + yU*s, w = wU*s, h = hU*s;
+    const nx = ((x+w/2) - size/2)/size, ny = ((y+h/2) - size/2)/size;
+    const obs = illFn(refRgb, nx, ny);
+    ctx.fillStyle = `rgb(${obs.join(",")})`; ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = "#1e293b"; ctx.lineWidth = Math.max(1, 1*s); ctx.strokeRect(x, y, w, h);
+    ctx.fillStyle = "#0f172a"; ctx.font = `700 ${Math.round(8.5*s)}px sans-serif`; ctx.textAlign = "center";
+    ctx.fillText(lbl, x + w/2, y + h + 10*s);
+    return { x: nx, y: ny, ref: refRgb, obs };
+  };
+
+  // Top 3 neutral reference swatches (White, Gray 50%, Black 20%) + Top right Gamut 1
+  const swWhite = drawSwatch(58, 52, 64, 30, NEUTRAL_REF.white, "TRẮNG CHUẨN");
+  const swGray  = drawSwatch(132, 52, 64, 30, NEUTRAL_REF.gray,  "XÁM 50%");
+  const swBlack = drawSwatch(206, 52, 64, 30, NEUTRAL_REF.black, "ĐEN 20%");
+
+  const gp = state.compiled.gamutPts;
+  const swG0 = drawSwatch(280, 52, 64, 30, gp[0].rgb, gp[0].label);
+  const swG1 = drawSwatch(16,  140, 62, 32, gp[1].rgb, gp[1].label);
+  const swG2 = drawSwatch(16,  218, 62, 32, gp[2].rgb, gp[2].label);
+  const swG3 = drawSwatch(296, 132, 86, 32, gp[3].rgb, gp[3].label);
+
+  // Sample region at center
+  const wx = pad + 102*s, wy = pad + 128*s, ww = 152*s, wh = 148*s;
+  const sampleNx = ((wx+ww/2) - size/2)/size, sampleNy = ((wy+wh/2) - size/2)/size;
+  if (truePh !== null && onPixelSample){
+    const offsets = [-0.14,-0.06,0.08, -0.09,0.03,0.22, -0.15,0.00,0.14];
+    const cw3 = ww/3, ch3 = wh/3, rawPixels = [], cellObs = [];
+    for (let i=0;i<9;i++){
+      const r = Math.floor(i/3), c = i%3;
+      const cPh = clamp(truePh + offsets[i]*0.8, state.compiled.minPH, state.compiled.maxPH);
+      const cLab = state.compiled.evalAt(cPh);
+      const nx = ((wx + (c+0.5)*cw3) - size/2)/size, ny = ((wy + (r+0.5)*ch3) - size/2)/size;
+      const obsRgb = illFn(labToRgb(cLab.L, cLab.a, cLab.b), nx, ny);
+      ctx.fillStyle = `rgb(${obsRgb.join(",")})`;
+      ctx.fillRect(wx + c*cw3, wy + r*ch3, cw3+0.5, ch3+0.5);
+      for (let k=0;k<25;k++){
+        const isG = (lightCfg && lightCfg.glare > 0 && r < 2 && c >= 1 && k < 19) || (k===0 && r===1 && c===1);
+        rawPixels.push(isG ? [253,253,250] : [...obsRgb]);
+      }
+      cellObs.push({ x: nx, y: ny, obsRgb });
+    }
+    if (lightCfg && lightCfg.glare > 0){
+      const gr = ctx.createRadialGradient(wx+ww*0.66, wy+wh*0.36, 4*s, wx+ww*0.66, wy+wh*0.36, 65*s);
+      gr.addColorStop(0,"rgba(255,255,255,0.96)"); gr.addColorStop(0.55,"rgba(255,255,255,0.72)"); gr.addColorStop(1,"rgba(255,255,255,0)");
+      ctx.fillStyle = gr; ctx.fillRect(wx-6*s, wy-6*s, ww+12*s, wh+12*s);
+    }
+    onPixelSample({ svcmCorners, swWhite, swGray, swBlack, gamutObs:[swG0, swG1, swG2, swG3], rawPixels, cellObs, samplePos:{x:sampleNx, y:sampleNy} });
+  } else {
+    ctx.save();
+    ctx.strokeStyle="#b91c1c"; ctx.lineWidth=Math.max(1.5, 2*s); ctx.setLineDash([5*s, 4*s]);
+    ctx.fillStyle="#f1f5f9";
+    if (geom === "circle"){
+      ctx.beginPath(); ctx.arc(wx+ww/2, wy+wh/2, ww*0.44, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    } else if (geom === "strip"){
+      ctx.fillRect(wx+ww*0.28, wy, ww*0.44, wh); ctx.strokeRect(wx+ww*0.28, wy, ww*0.44, wh);
+    } else {
+      ctx.fillRect(wx, wy, ww, wh); ctx.strokeRect(wx, wy, ww, wh);
+    }
+    ctx.restore();
+    ctx.fillStyle="#64748b"; ctx.font=`700 ${Math.round(10*s)}px sans-serif`; ctx.textAlign="center";
+    ctx.fillText(geom==="circle"?"GIẾNG μPAD":(geom==="strip"?"KHE QUE THỬ":"ĐẶT MÀNG MẪU"), wx+ww/2, wy+wh/2-4*s);
+    ctx.font=`600 ${Math.round(8.5*s)}px sans-serif`;
+    ctx.fillText("TÂM CỬA SỔ ĐO", wx+ww/2, wy+wh/2+10*s);
+  }
+
+  ctx.strokeStyle="#991b1b"; ctx.lineWidth=1.4*s; ctx.setLineDash([4*s,3*s]);
+  if (truePh !== null) ctx.strokeRect(wx, wy, ww, wh);
+  ctx.setLineDash([]);
+
+  // Render Dynamic Real QR Code bottom-right with 4-module white quiet zone!
+  if (qrObj && qrObj.mat){
+    const qN = qrObj.size, qBox = 104*s, qx = pad + 266*s, qy = pad + 216*s;
+    const modPx = qBox / (qN + 4);
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(qx, qy, qBox, qBox);
+    ctx.fillStyle = "#0b1526";
+    for (let r=0; r<qN; r++) for (let c=0; c<qN; c++){
+      if (qrObj.mat[r][c]) ctx.fillRect(qx + (c+2)*modPx, qy + (r+2)*modPx, Math.ceil(modPx), Math.ceil(modPx));
+    }
+    ctx.strokeStyle="#334155"; ctx.lineWidth=1*s; ctx.strokeRect(qx, qy, qBox, qBox);
+    ctx.fillStyle="#0f172a"; ctx.font=`700 ${Math.round(8*s)}px sans-serif`; ctx.textAlign="center";
+    ctx.fillText("QUÉT MÃ QR ĐỂ ĐO pH", qx + qBox/2, qy - 5*s);
+  }
+  ctx.fillStyle="#475569"; ctx.font=`600 ${Math.round(8*s)}px sans-serif`; ctx.textAlign="center";
+  ctx.fillText("4 mốc góc • Cân bằng 3 điểm • 4 ô Gamut • QR cấu hình", pad + cw/2, pad + ch - 18*s);
+}
+
+function drawSmartCardPreview(){
+  const url = buildConfigUrl();
+  document.getElementById("qrUrlDisplay").value = url;
+  const qr = encodeQRMatrix(url);
+  document.getElementById("qrSpecBadge").textContent = `QR V${qr.ver} (${qr.size}×${qr.size}) • ${qr.bytesLen} B`;
+  const cv = document.getElementById("cardPreviewCanvas");
+  renderPatchCanvas(cv.getContext("2d"), cv.width, { geom: state.geom, qrObj: qr });
+}
+
+// ======================== 8. SIMULATOR ENGINE ========================
+const LIGHT_MODES = {
+  d65:      { label: "Chuẩn D65 (6500K)", gains: [1.00, 1.00, 1.00], grad: false, glare: 0 },
+  warm:     { label: "Đèn vàng 3000K",    gains: [1.16, 0.90, 0.56], grad: false, glare: 0 },
+  shadow:   { label: "Bóng râm tối 55%",  gains: [0.46, 0.50, 0.58], grad: false, glare: 0 },
+  gradient: { label: "Sáng xiên lệch góc (SVCM)", gains: [1.10, 0.96, 0.72], grad: true, glare: 0 },
+  glare:    { label: "Chói Flash trực diện", gains: [1.08, 1.08, 1.08], grad: false, glare: 0.48 }
+};
+function runSim(){
+  const truePh = parseFloat(document.getElementById("simPhSlider").value);
+  document.getElementById("simTruePhOut").textContent = `pH ${fmtNum(truePh)}`;
+  const cfg = LIGHT_MODES[state.light];
+  document.getElementById("simLightLabel").textContent = cfg.label;
+  const illFn = (rgb, nx=0, ny=0) => {
+    const shade = cfg.grad ? clamp(1 + 0.34*nx - 0.24*ny, 0.45, 1.45) : 1;
+    return [0,1,2].map(c => linToSrgb(srgbToLin(rgb[c]) * cfg.gains[c] * shade));
+  };
+  const qr = encodeQRMatrix(buildConfigUrl());
+  const cv = document.getElementById("simCanvas");
+  let captured = null;
+  renderPatchCanvas(cv.getContext("2d"), cv.width, { geom: state.geom, lightCfg: cfg, illFn, qrObj: qr, truePh, onPixelSample: d => { captured = d; } });
+  if (!captured) return;
+
+  // Quality gate on rawPixels
+  const validRaw = captured.rawPixels.filter(px => rgbToLab(...px).L <= 92 && Math.max(...px) < 250);
+  const validFrac = validRaw.length / captured.rawPixels.length;
+  const qBanner = document.getElementById("simQualBanner"), qText = document.getElementById("simQualText"), qPct = document.getElementById("simQualPct");
+  if (validFrac < 0.72){
+    qBanner.style.background="#fee2e2"; qBanner.style.borderColor="#dc2626"; qBanner.style.color="#7f1d1d";
+    qText.textContent = "TỪ CHỐI ĐO (QUALITY GATE): Chói đèn lóa vượt ngưỡng (> 28% vùng mẫu). Tắt flash hoặc nghiêng góc 15°!";
+    qPct.textContent = `Sạch: ${(validFrac*100).toFixed(0)}%`;
+  } else {
+    qBanner.style.background="#dcfce7"; qBanner.style.borderColor="#16a34a"; qBanner.style.color="#14532d";
+    qText.textContent = "ĐẠT CHẤT LƯỢNG: Tự lọc 15% điểm lóa biên thành công.";
+    qPct.textContent = `Sạch: ${(validFrac*100).toFixed(0)}%`;
+  }
+
+  // Average clean pixels (trimmed mean 15%)
+  const cleanSet = validRaw.length ? validRaw : captured.rawPixels;
+  const meanRaw = [0,1,2].map(c => Math.round(trimmedMean(cleanSet.map(p => p[c]), 0.15)));
+
+  // Pipeline 1: Raw uncalibrated
+  const predRaw = predictUniversalPH(rgbToLab(...meanRaw), state.compiled);
+
+  // Pipeline 2: Simple White Balance 1-patch
+  const wbFn = fitNeutralCalibrator(captured.swWhite.obs, null, null);
+  const predWb = predictUniversalPH(rgbToLab(...wbFn(meanRaw)), state.compiled);
+
+  // Pipeline 3: Q1 Hybrid = SVCM spatial flatten + Root-Poly 3x6 + CIEDE2000 3D PCHIP
+  const svcm = fitSvcmPlane(captured.svcmCorners);
+  const patchList = [captured.swWhite, captured.swGray, captured.swBlack, ...captured.gamutObs].map(p => ({
+    obs: svcm(p.x, p.y, p.obs), ref: p.ref
+  }));
+  const rpFn = fitRootPolyCalibrator(patchList, patchList[0], captured.swGray.obs, captured.swBlack.obs);
+  const sampleRgbQ1 = rpFn(svcm(captured.samplePos.x, captured.samplePos.y, meanRaw));
+  const predQ1 = predictUniversalPH(rgbToLab(...sampleRgbQ1), state.compiled);
+
+  const errTxt = (p) => `±${fmtNum(Math.abs(p.pHNum - truePh), 2)} pH`;
+  document.getElementById("simRawPh").textContent = predRaw.pHText;
+  document.getElementById("simRawErr").textContent = errTxt(predRaw);
+  document.getElementById("simWbPh").textContent = predWb.pHText;
+  document.getElementById("simWbErr").textContent = errTxt(predWb);
+  document.getElementById("simQ1Ph").textContent = predQ1.pHText;
+  document.getElementById("simQ1Err").textContent = errTxt(predQ1);
+  document.getElementById("simQ1Match").textContent = `${predQ1.matchPct}% (ΔE⊥ = ${fmtNum(predQ1.dPerp, 2)})`;
+
+  // Hero Sim Card
+  const dec = evaluateDecision(predQ1);
+  const hc = document.getElementById("simHeroCard");
+  hc.setAttribute("data-tier", dec.tier);
+  document.getElementById("simHeroPh").textContent = validFrac < 0.72 ? "CHÓI LÓA!" : predQ1.pHText;
+  document.getElementById("simTierBadge").textContent = dec.badge;
+  document.getElementById("simErrBadge").textContent = `Sai lệch ${errTxt(predQ1)} • Khớp ${predQ1.matchPct}%`;
+  document.getElementById("simTierTitle").textContent = dec.title;
+  document.getElementById("simTierAdvice").textContent = dec.advice;
+  const pct = clamp((predQ1.pHNum - state.compiled.minPH) / Math.max(0.1, state.compiled.maxPH - state.compiled.minPH), 0, 1) * 100;
+  document.getElementById("simPin").style.left = `${pct.toFixed(1)}%`;
+
+  // 3x3 Spatial grid
+  let maxCellPh = 0;
+  document.getElementById("simSpatialGrid").innerHTML = captured.cellObs.map((cell, idx) => {
+    const cRgb = rpFn(svcm(cell.x, cell.y, cell.obsRgb));
+    const cp = predictUniversalPH(rgbToLab(...cRgb), state.compiled);
+    if (cp.pHNum > maxCellPh) maxCellPh = cp.pHNum;
+    return `<div class="spatial-cell" style="background:rgba(${cRgb.join(",")},0.22)"><div class="muted">Ô ${idx+1}</div><strong class="mono">${cp.pHText}</strong></div>`;
+  }).join("");
+  document.getElementById("simHotspotBadge").textContent = `Đỉnh: pH ${fmtNum(maxCellPh, 1)}`;
+}
+
+// ======================== 9. REAL PHOTO MEASUREMENT ENGINE ========================
+function selectPickMode(m){
+  photoState.pickMode = m;
+  document.querySelectorAll(".pick-btn").forEach(b => b.classList.toggle("btn-primary", b.dataset.pick === m));
+}
+function drawPhotoCanvas(){
+  const cv = document.getElementById("photoCanvas"), ctx = cv.getContext("2d");
+  if (!photoState.img){ ctx.clearRect(0,0,cv.width,cv.height); return; }
+  ctx.drawImage(photoState.img, 0, 0, cv.width, cv.height);
+  const marks = [
+    { key:"white", m:photoState.white, color:"#0284c7", lbl:"W" },
+    { key:"gray",  m:photoState.gray,  color:"#475569", lbl:"G" },
+    { key:"black", m:photoState.black, color:"#0f172a", lbl:"K" },
+    ...photoState.gamuts.map((g, i) => ({ key:`g${i}`, m:g, color:"#d97706", lbl:`M${i+1}` })),
+    { key:"film",  m:photoState.film,  color:"#dc2626", lbl:"MẪU" }
+  ];
+  marks.forEach(({ m, color, lbl }) => {
+    if (!m) return;
+    ctx.strokeStyle = color; ctx.lineWidth = 2.5;
+    ctx.strokeRect(m.x - 12, m.y - 12, 24, 24);
+    ctx.fillStyle = color; ctx.fillRect(m.x - 14, m.y - 26, lbl.length * 7 + 8, 14);
+    ctx.fillStyle = "#fff"; ctx.font = "bold 10px sans-serif"; ctx.textAlign = "left";
+    ctx.fillText(lbl, m.x - 11, m.y - 16);
+  });
+}
+function sampleRoi25(ctx, cv, x, y){
+  const x0 = Math.max(0, Math.round(x - 12)), y0 = Math.max(0, Math.round(y - 12));
+  const w = Math.min(25, cv.width - x0), h = Math.min(25, cv.height - y0);
+  const data = ctx.getImageData(x0, y0, w, h).data;
+  const all = [], valid = [];
+  for (let i=0; i<data.length; i+=4){
+    const rgb = [data[i], data[i+1], data[i+2]];
+    all.push(rgb);
+    if (rgbToLab(...rgb).L <= 93 && Math.max(...rgb) < 252) valid.push(rgb);
+  }
+  const clean = valid.length >= 10 ? valid : all;
+  return {
+    rgb: [0,1,2].map(c => Math.round(trimmedMean(clean.map(p => p[c]), 0.15))),
+    cleanFrac: valid.length / Math.max(1, all.length)
+  };
+}
+function computePhotoMeasurement(addToLog=true){
+  if (!photoState.film) return;
+  const gp = state.compiled.gamutPts;
+  const pairs = [];
+  if (photoState.white) pairs.push({ obs: photoState.white.rgb, ref: NEUTRAL_REF.white });
+  if (photoState.gray)  pairs.push({ obs: photoState.gray.rgb,  ref: NEUTRAL_REF.gray });
+  if (photoState.black) pairs.push({ obs: photoState.black.rgb, ref: NEUTRAL_REF.black });
+  photoState.gamuts.forEach((g, i) => { if (g && gp[i]) pairs.push({ obs: g.rgb, ref: gp[i].rgb }); });
+
+  const whitePair = photoState.white ? { obs: photoState.white.rgb, ref: NEUTRAL_REF.white } : null;
+  const calFn = fitRootPolyCalibrator(pairs, whitePair, photoState.gray?.rgb, photoState.black?.rgb);
+  const calLabel = pairs.length >= 4 ? `Root-Polynomial 3×6 (${pairs.length} điểm)` : (pairs.length >= 1 ? `Cân bằng sáng (${pairs.length} điểm)` : "Chuẩn D65 (chưa chấm ô chuẩn)");
+  document.getElementById("calEngineBadge").textContent = `Động cơ: ${calLabel}`;
+
+  const rgbCorr = calFn(photoState.film.rgb);
+  const lab = rgbToLab(...rgbCorr);
+  const pred = predictUniversalPH(lab, state.compiled);
+  const dec = evaluateDecision(pred);
+
+  const hc = document.getElementById("measHeroCard");
+  hc.setAttribute("data-tier", dec.tier);
+  document.getElementById("measPhOut").textContent = pred.pHText;
+  document.getElementById("measTierBadge").textContent = dec.badge;
+  document.getElementById("measMatchOut").textContent = `Khớp chuẩn: ${pred.matchPct}% • ΔE⊥ = ${fmtNum(pred.dPerp, 2)}`;
+  document.getElementById("measTierTitle").textContent = dec.title;
+  document.getElementById("measTierAdvice").textContent = dec.advice;
+  const pct = clamp((pred.pHNum - state.compiled.minPH) / Math.max(0.1, state.compiled.maxPH - state.compiled.minPH), 0, 1) * 100;
+  const pin = document.getElementById("measPin"); pin.style.display = "block"; pin.style.left = `${pct.toFixed(1)}%`;
+
+  const chroma = Math.hypot(lab.a, lab.b), hue = (Math.atan2(lab.b, lab.a) * 180 / Math.PI + 360) % 360;
+  document.getElementById("measLabOut").textContent = `L* ${fmtNum(lab.L)} | a* ${lab.a>=0?"+":""}${fmtNum(lab.a)} | b* ${fmtNum(lab.b)}`;
+  document.getElementById("measDeOut").textContent = fmtNum(pred.dBase, 2);
+  document.getElementById("measChromaOut").textContent = `C* ${fmtNum(chroma)} | h ${hue.toFixed(0)}° | [${rgbCorr.join(",")}]`;
+  document.getElementById("measQualOut").textContent = `${fmtNum(pred.sens,1)} ΔE/pH | Sạch ${(photoState.film.cleanFrac*100).toFixed(0)}%`;
+
+  if (addToLog){
+    historyLog.unshift({
+      t: new Date().toLocaleTimeString("vi-VN"),
+      mode: MODES[state.mode].label,
+      ind: `${state.indicatorName.slice(0,20)} (${state.lot})`,
+      L: lab.L, a: lab.a, b: lab.b, pH: pred.pHText, match: `${pred.matchPct}%`, badge: dec.badge
+    });
+    if (historyLog.length > 80) historyLog.pop();
+    try { localStorage.setItem("ph_universal_log_v4", JSON.stringify(historyLog)); } catch(e){}
+    renderHistory();
+  }
+}
+
+document.getElementById("photoInput").addEventListener("change", (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => {
+    const cv = document.getElementById("photoCanvas");
+    cv.height = Math.round(cv.width * (img.height / img.width));
+    photoState = { img, pickMode:"white", white:null, gray:null, black:null, gamuts:[null,null,null,null], film:null };
+    document.getElementById("photoPlaceholder").classList.add("hidden");
+    selectPickMode("white"); drawPhotoCanvas();
+    document.getElementById("pickedSummary").textContent = "Đã tải ảnh — Bấm vào Ô Trắng chuẩn trên thẻ (hoặc bấm thẳng 4. Chấm Tâm Mẫu)";
+  };
+  img.src = url;
+});
+document.getElementById("photoCanvas").addEventListener("click", (ev) => {
+  if (!photoState.img) return;
+  const cv = document.getElementById("photoCanvas"), rect = cv.getBoundingClientRect();
+  const x = (ev.clientX - rect.left) * (cv.width / rect.width), y = (ev.clientY - rect.top) * (cv.height / rect.height);
+  const ctx = cv.getContext("2d"); ctx.drawImage(photoState.img, 0, 0, cv.width, cv.height);
+  const roi = sampleRoi25(ctx, cv, x, y);
+  const pm = photoState.pickMode;
+  if (pm === "white"){ photoState.white = { x, y, ...roi }; selectPickMode("gray"); }
+  else if (pm === "gray"){ photoState.gray = { x, y, ...roi }; selectPickMode("film"); }
+  else if (pm === "black"){ photoState.black = { x, y, ...roi }; selectPickMode("film"); }
+  else if (pm.startsWith("g")){ const idx = parseInt(pm.slice(1), 10); photoState.gamuts[idx] = { x, y, ...roi }; selectPickMode(idx < 3 ? `g${idx+1}` : "film"); }
+  else { photoState.film = { x, y, ...roi }; computePhotoMeasurement(true); }
+  drawPhotoCanvas();
+  const gCnt = photoState.gamuts.filter(Boolean).length;
+  document.getElementById("pickedSummary").textContent = `Trắng:${photoState.white?"✓":"—"} | Xám:${photoState.gray?"✓":"—"} | Đen:${photoState.black?"✓":"—"} | Gamut:${gCnt}/4 | Mẫu:${photoState.film?"✓":"—"}`;
+});
+document.getElementById("btnResetPhotoCal").addEventListener("click", () => {
+  photoState.white = null; photoState.gray = null; photoState.black = null; photoState.gamuts = [null,null,null,null];
+  drawPhotoCanvas();
+  document.getElementById("calEngineBadge").textContent = "Động cơ: Chuẩn D65 (chưa chấm ô chuẩn)";
+  if (photoState.film) computePhotoMeasurement(false);
+});
+
+// ======================== 10. STUDIO QUICK-APPLY HANDLERS ========================
+function initLibrarySelect(){
+  const sel = document.getElementById("libSelect");
+  sel.innerHTML = Object.values(INDICATOR_LIBRARY).map(ind => `<option value="${ind.id}">${ind.name}</option>`).join("");
+  sel.value = state.indicatorId;
+  document.getElementById("libDesc").textContent = INDICATOR_LIBRARY[state.indicatorId].desc;
+}
+document.getElementById("libSelect").addEventListener("change", (e) => {
+  const lib = INDICATOR_LIBRARY[e.target.value];
+  if (lib) document.getElementById("libDesc").textContent = lib.desc;
+});
+function loadLibraryIndicator(id, lockCustom=false){
+  const lib = INDICATOR_LIBRARY[id]; if (!lib) return;
+  state.indicatorId = lib.id;
+  state.indicatorName = lib.name;
+  state.points = JSON.parse(JSON.stringify(lib.points));
+  state.isCustomCurve = lockCustom;
+  rebuildCurveAndUI();
+}
+document.getElementById("btnLoadLib").addEventListener("click", () => {
+  loadLibraryIndicator(document.getElementById("libSelect").value, state.mode === "universal");
+  switchTab(document.getElementById("btnTabMeasure"));
+});
+document.getElementById("btnApplyAffine").addEventListener("click", () => {
+  const lib = INDICATOR_LIBRARY[document.getElementById("libSelect").value];
+  const parseRgbTxt = (s) => {
+    const nums = s.replace(/;/g, ",").split(/[\s,]+/).filter(Boolean).map(Number);
+    return (nums.length >= 3 && nums.slice(0,3).every(n => !Number.isNaN(n))) ? nums.slice(0,3) : null;
+  };
+  const aRgb = parseRgbTxt(document.getElementById("anchorAcidRgb").value);
+  const kRgb = parseRgbTxt(document.getElementById("anchorAlkRgb").value);
+  let pts = JSON.parse(JSON.stringify(lib.points));
+  if (aRgb && kRgb){
+    const L0 = rgbToLab(...aRgb), L1 = rgbToLab(...kRgb), ref0 = pts[0], ref1 = pts[pts.length-1];
+    const scale = (v, r0, r1, t0, t1) => Math.abs(r1 - r0) < 2 ? v + (t0 - r0) : t0 + ((v - r0) / (r1 - r0)) * (t1 - t0);
+    pts = pts.map(p => ({ pH: p.pH, L: clamp(scale(p.L, ref0.L, ref1.L, L0.L, L1.L), 10, 95), a: clamp(scale(p.a, ref0.a, ref1.a, L0.a, L1.a), -90, 90), b: clamp(scale(p.b, ref0.b, ref1.b, L0.b, L1.b), -90, 90) }));
+  } else if (aRgb || kRgb){
+    const obs = rgbToLab(...(aRgb || kRgb)), ref = aRgb ? pts[0] : pts[pts.length-1];
+    pts = pts.map(p => ({ pH:p.pH, L:clamp(p.L+(obs.L-ref.L),10,95), a:p.a+(obs.a-ref.a), b:p.b+(obs.b-ref.b) }));
+  } else { alert("Nhập tối thiểu 1 chuỗi RGB (vd: 150, 128, 74) ở ô Axit hoặc Kiềm!"); return; }
+  state.indicatorId = "custom"; state.indicatorName = `${lib.name.split("(")[0].trim()} (Hiệu chỉnh 2 điểm)`;
+  state.points = pts; state.isCustomCurve = true; rebuildCurveAndUI();
+});
+
+// Photo-to-Curve Calibration Canvas
+function drawCalPhotoCanvas(){
+  const cv = document.getElementById("calPhotoCanvas"), ctx = cv.getContext("2d");
+  if (!studioPhotoState.img){ ctx.clearRect(0,0,cv.width,cv.height); return; }
+  ctx.drawImage(studioPhotoState.img, 0, 0, cv.width, cv.height);
+  if (studioPhotoState.white){
+    ctx.strokeStyle="#0284c7"; ctx.lineWidth=2.5; ctx.strokeRect(studioPhotoState.white.x-10, studioPhotoState.white.y-10, 20, 20);
+  }
+  studioPhotoState.points.forEach((pt) => {
+    ctx.strokeStyle="#dc2626"; ctx.lineWidth=2.2; ctx.beginPath(); ctx.arc(pt.x, pt.y, 11, 0, Math.PI*2); ctx.stroke();
+    ctx.fillStyle="#0b1526"; ctx.fillRect(pt.x-18, pt.y-26, 36, 14);
+    ctx.fillStyle="#f2b81b"; ctx.font="bold 10px sans-serif"; ctx.textAlign="center"; ctx.fillText(fmtNum(pt.pH), pt.x, pt.y-16);
+  });
+}
+function renderCalPointsTable(){
+  document.getElementById("calPtsBody").innerHTML = studioPhotoState.points.map(p => {
+    const calRgb = fitNeutralCalibrator(studioPhotoState.white?.rgb, null, null)(p.rawRgb);
+    const l = rgbToLab(...calRgb); p.L = l.L; p.a = l.a; p.b = l.b;
+    return `<tr><td class="mono"><b>${fmtNum(p.pH)}</b></td><td><span class="swatch-dot" style="background:rgb(${calRgb.join(",")})"></span></td><td class="mono">${fmtNum(l.L)}</td><td class="mono">${fmtNum(l.a)}</td><td class="mono">${fmtNum(l.b)}</td></tr>`;
+  }).join("");
+}
+document.getElementById("calImgInput").addEventListener("change", (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = () => {
+    const cv = document.getElementById("calPhotoCanvas");
+    cv.height = Math.round(cv.width * (img.height / img.width));
+    studioPhotoState = { img, pickWhite:false, white:null, points:[] };
+    document.getElementById("calPhotoEmpty").classList.add("hidden");
+    drawCalPhotoCanvas(); renderCalPointsTable();
+  };
+  img.src = URL.createObjectURL(f);
+});
+document.getElementById("btnCalPickWhite").addEventListener("click", () => {
+  studioPhotoState.pickWhite = !studioPhotoState.pickWhite;
+  document.getElementById("btnCalPickWhite").classList.toggle("btn-primary", studioPhotoState.pickWhite);
+});
+document.getElementById("calPhotoCanvas").addEventListener("click", (ev) => {
+  if (!studioPhotoState.img) return;
+  const cv = document.getElementById("calPhotoCanvas"), rect = cv.getBoundingClientRect();
+  const x = (ev.clientX - rect.left) * (cv.width / rect.width), y = (ev.clientY - rect.top) * (cv.height / rect.height);
+  const ctx = cv.getContext("2d"); ctx.drawImage(studioPhotoState.img, 0, 0, cv.width, cv.height);
+  const roi = sampleRoi25(ctx, cv, x, y);
+  if (studioPhotoState.pickWhite){
+    studioPhotoState.white = { x, y, rgb: roi.rgb };
+    studioPhotoState.pickWhite = false;
+    document.getElementById("btnCalPickWhite").classList.remove("btn-primary");
+    document.getElementById("calWhiteStatus").textContent = "Trắng: ✓ Đã lấy chuẩn";
+  } else {
+    const phInput = document.getElementById("calPointPh");
+    const phVal = parseFloat(phInput.value) || 7.0;
+    studioPhotoState.points.push({ pH: phVal, x, y, rawRgb: roi.rgb, L:0, a:0, b:0 });
+    phInput.value = (phVal + 0.5).toFixed(1);
+  }
+  renderCalPointsTable(); drawCalPhotoCanvas();
+});
+document.getElementById("btnUndoCalPt").addEventListener("click", () => { studioPhotoState.points.pop(); renderCalPointsTable(); drawCalPhotoCanvas(); });
+document.getElementById("btnClearCalPt").addEventListener("click", () => { studioPhotoState.points=[]; renderCalPointsTable(); drawCalPhotoCanvas(); });
+document.getElementById("btnApplyPhotoCurve").addEventListener("click", () => {
+  if (studioPhotoState.points.length < 3){ alert("Cần chấm tối thiểu 3 mốc pH trên ảnh dãy đệm để dựng đường chuẩn!"); return; }
+  state.indicatorId = "custom";
+  state.indicatorName = document.getElementById("calCustomName").value.trim() || "Chỉ thị chấm ảnh";
+  state.points = studioPhotoState.points.map(p => ({ pH: p.pH, L: p.L, a: p.a, b: p.b }));
+  state.isCustomCurve = true; rebuildCurveAndUI();
+  switchTab(document.getElementById("btnTabMeasure"));
+});
+
+// Quick Paste Excel / CSV
+document.getElementById("btnApplyPaste").addEventListener("click", () => {
+  const fmt = document.getElementById("pasteFmt").value;
+  const lines = document.getElementById("pasteArea").value.trim().split(/\r?\n/).filter(Boolean);
+  const parsed = [];
+  for (const ln of lines){
+    const hasSep = /[\t;]/.test(ln);
+    const cols = hasSep ? ln.split(/[\t;]+/).map(s => parseFloat(s.trim().replace(",", "."))) : ln.split(/[\s,]+/).filter(Boolean).map(Number);
+    if (cols.length >= 4 && cols.slice(0,4).every(v => !Number.isNaN(v))){
+      if (fmt === "lab") parsed.push({ pH: cols[0], L: cols[1], a: cols[2], b: cols[3] });
+      else { const l = rgbToLab(cols[1], cols[2], cols[3]); parsed.push({ pH: cols[0], L: l.L, a: l.a, b: l.b }); }
+    }
+  }
+  if (parsed.length < 3){ document.getElementById("pasteStatus").textContent = "⚠ Lỗi: Cần tối thiểu 3 dòng hợp lệ có đủ 4 cột số!"; return; }
+  state.indicatorId = "custom";
+  state.indicatorName = document.getElementById("pasteName").value.trim() || "Chỉ thị dán Excel";
+  state.points = parsed; state.isCustomCurve = true;
+  document.getElementById("pasteStatus").textContent = `✓ Đã nạp ${parsed.length} mốc chuẩn thành công!`;
+  rebuildCurveAndUI();
+});
+document.getElementById("pasteFmt").addEventListener("change", () => rebuildCurveAndUI());
+
+// Thresholds, Cutout Geometry & Download Card
+document.getElementById("btnSaveMeta").addEventListener("click", () => {
+  state.lot = document.getElementById("cfgLot").value.trim() || "LAB-01";
+  state.exp = document.getElementById("cfgExp").value.trim() || "2027-12";
+  const t1 = parseFloat(document.getElementById("cfgT1").value), t2 = parseFloat(document.getElementById("cfgT2").value);
+  if (!Number.isNaN(t1)) state.t1 = t1; if (!Number.isNaN(t2)) state.t2 = t2;
+  rebuildCurveAndUI();
+});
+document.querySelectorAll(".geom-btn").forEach(btn => btn.addEventListener("click", () => {
+  state.geom = btn.dataset.geom;
+  document.querySelectorAll(".geom-btn").forEach(b => b.classList.toggle("btn-active", b === btn));
+  drawSmartCardPreview(); runSim();
+}));
+document.getElementById("btnDownloadCard").addEventListener("click", () => {
+  const qr = encodeQRMatrix(buildConfigUrl());
+  const hiCv = document.createElement("canvas"); hiCv.width = 1200; hiCv.height = 1200;
+  renderPatchCanvas(hiCv.getContext("2d"), 1200, { geom: state.geom, qrObj: qr });
+  const a = document.createElement("a");
+  a.download = `The_QR_${state.mode}_${state.lot}.png`;
+  a.href = hiCv.toDataURL("image/png"); a.click();
+});
+document.getElementById("btnCopyQrUrl").addEventListener("click", () => {
+  const inp = document.getElementById("qrUrlDisplay");
+  if (navigator.clipboard) navigator.clipboard.writeText(inp.value).catch(()=>{});
+  inp.select(); document.getElementById("btnCopyQrUrl").textContent = "✓ Đã chép Link QR";
+  setTimeout(()=>{ document.getElementById("btnCopyQrUrl").textContent = "📋 Sao chép Link QR"; }, 1800);
+});
+
+// ======================== 11. NAVIGATION, MODES & HISTORY ========================
+function setMode(modeId, keepCustom=true){
+  if (!MODES[modeId]) return;
+  state.mode = modeId;
+  const m = MODES[modeId];
+  document.querySelectorAll(".mode-btn").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === modeId)));
+  if (m.ruleType !== "lab"){ state.t1 = m.t1; state.t2 = m.t2; }
+  if (!keepCustom || !state.isCustomCurve){
+    const lib = INDICATOR_LIBRARY[m.defaultInd];
+    state.indicatorId = lib.id; state.indicatorName = lib.name;
+    state.points = JSON.parse(JSON.stringify(lib.points));
+    state.isCustomCurve = false;
+    document.getElementById("libSelect").value = lib.id;
+    document.getElementById("libDesc").textContent = lib.desc;
+  }
+  const activeTabBtn = document.querySelector('.nav-btn[aria-current="page"]');
+  if (activeTabBtn && activeTabBtn.dataset.panel === "panelMeasure") document.getElementById("pageTitle").textContent = m.title;
+  rebuildCurveAndUI();
+}
+function switchTab(btn){
+  document.querySelectorAll(".nav-btn").forEach(n => {
+    const on = n === btn;
+    document.getElementById(n.dataset.panel).classList.toggle("hidden", !on);
+    if (on) n.setAttribute("aria-current", "page"); else n.removeAttribute("aria-current");
+  });
+  const m = MODES[state.mode];
+  document.getElementById("pageTitle").textContent = btn.dataset.panel === "panelMeasure" ? m.title : btn.textContent.trim();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll(".mode-btn").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode, true)));
+document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => switchTab(b)));
+document.getElementById("btnQuickSwitchInd").addEventListener("click", () => switchTab(document.getElementById("btnTabStudio")));
+
+document.querySelectorAll(".subtab-btn").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".subtab-btn").forEach(x => x.setAttribute("aria-selected", String(x === b)));
+  ["subLib", "subPhoto", "subPaste"].forEach(id => document.getElementById(id).classList.toggle("hidden", id !== b.dataset.subtab));
+}));
+document.getElementById("simPhSlider").addEventListener("input", runSim);
+document.querySelectorAll(".light-btn").forEach(btn => btn.addEventListener("click", () => {
+  state.light = btn.dataset.light;
+  document.querySelectorAll(".light-btn").forEach(b => b.classList.toggle("btn-active", b === btn));
+  runSim();
+}));
+
+function renderHistory(){
+  const body = document.getElementById("logBody");
+  if (!historyLog.length){ body.innerHTML = '<tr><td colspan="7" class="muted" style="text-align:center;">Chưa có bản ghi nào. Bấm vào mẫu ở tab Đo mẫu để lưu kết quả.</td></tr>'; return; }
+  body.innerHTML = historyLog.map(r => `<tr><td class="mono">${r.t}</td><td>${r.mode}</td><td>${r.ind}</td><td class="mono">${fmtNum(r.L)}/${fmtNum(r.a)}/${fmtNum(r.b)}</td><td class="mono"><b>${r.pH}</b></td><td class="mono">${r.match}</td><td><span class="badge">${r.badge}</span></td></tr>`).join("");
+}
+document.getElementById("btnClearLog").addEventListener("click", () => {
+  historyLog = []; try { localStorage.removeItem("ph_universal_log_v4"); } catch(e){} renderHistory();
+});
+document.getElementById("btnExportCsv").addEventListener("click", () => {
+  if (!historyLog.length) return;
+  const rows = ["Time,Mode,Indicator_Lot,L_star,a_star,b_star,pH,Match,Status",
+    ...historyLog.map(r => `"${r.t}","${r.mode}","${r.ind}",${r.L.toFixed(2)},${r.a.toFixed(2)},${r.b.toFixed(2)},"${r.pH}","${r.match}","${r.badge}"`)];
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" }));
+  a.download = `lich_su_do_pH_${state.lot}.csv`; a.click();
+});
+
+// ======================== 12. STARTUP & QR URL AUTO-ROUTING ========================
+(function boot(){
+  initLibrarySelect();
+  renderHistory();
+  const sp = new URLSearchParams(window.location.search || "");
+  const ban = document.getElementById("qrAutoBanner");
+  if (sp.has("cfg")){
+    try{
+      const raw = sp.get("cfg"), parts = {};
+      raw.split("|").forEach(seg => { const i = seg.indexOf(":"); if (i>0) parts[seg.slice(0,i)] = seg.slice(i+1); });
+      const mMap = { u:"universal", w:"wound", f:"food", a:"water" };
+      if (parts.m && mMap[parts.m]) state.mode = mMap[parts.m];
+      if (parts.n) state.indicatorName = parts.n;
+      if (parts.l) state.lot = parts.l;
+      if (parts.e) state.exp = parts.e;
+      if (parts.s) state.geom = parts.s;
+      if (parts.t){ const ts=parts.t.split(",").map(Number); if(!Number.isNaN(ts[0])) state.t1=ts[0]; if(!Number.isNaN(ts[1])) state.t2=ts[1]; }
+      if (parts.p){
+        const pts = parts.p.split(";").map(item => {
+          const [phS, labS] = item.split(":"); const [L,a,b] = labS.split(",").map(Number);
+          return { pH: parseFloat(phS), L, a, b };
+        }).filter(p => !Number.isNaN(p.pH) && !Number.isNaN(p.L));
+        if (pts.length >= 3){ state.points = pts; state.indicatorId = "custom"; state.isCustomCurve = true; }
+      }
+      setMode(state.mode, true);
+      ban.textContent = `✓ Đã nạp tự động từ mã QR: ${state.indicatorName} • Lô ${state.lot} (HSD ${state.exp}) — Bấm "Chụp / Chọn ảnh" để đo ngay!`;
+      ban.classList.remove("hidden");
+      switchTab(document.getElementById("btnTabMeasure"));
+      return;
+    } catch(e){}
+  }
+  if (sp.has("l") || sp.has("lot")){
+    state.lot = sp.get("l") || sp.get("lot") || state.lot;
+    state.exp = sp.get("e") || sp.get("exp") || state.exp;
+    setMode("wound", false);
+    ban.textContent = `✓ Đã nạp tự động mã QR Y sinh: Lô ${state.lot} (HSD ${state.exp}) — Bấm "Chụp / Chọn ảnh" để đo dịch tiết vết thương ngay!`;
+    ban.classList.remove("hidden");
+    switchTab(document.getElementById("btnTabMeasure"));
+    return;
+  }
+  setMode("universal", false);
+  const hashMap = { "#studio":"btnTabStudio", "#sim":"btnTabSim", "#docs":"btnTabDocs", "#measure":"btnTabMeasure" };
+  switchTab(document.getElementById(hashMap[window.location.hash] || "btnTabMeasure"));
+})();
+</script>
+</body>
+</html>
