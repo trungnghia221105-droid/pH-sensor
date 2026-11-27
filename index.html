@@ -206,7 +206,7 @@ details summary{cursor:pointer;font-weight:700;padding:4px 0;font-size:13px}
 
         <div class="grid-sub" style="margin-bottom:8px;">
           <button data-pick="white" class="btn pick-btn" type="button">1. Chấm Ô Trắng</button>
-          <button data-pick="gray" class="btn pick-btn" type="button">2. Chấm Ô Xám 50%</button>
+          <button data-pick="gray" class="btn pick-btn" type="button">2. Ô Xám 50% (chỉ khi có thẻ)</button>
           <button data-pick="black" class="btn pick-btn" type="button">3. Ô Đen 20% (tùy chọn)</button>
           <button data-pick="film" class="btn btn-primary pick-btn" type="button">4. Chấm Tâm Mẫu ★</button>
         </div>
@@ -227,7 +227,10 @@ details summary{cursor:pointer;font-weight:700;padding:4px 0;font-size:13px}
 
         <div class="row" style="margin-top:10px;gap:6px;">
           <span id="calEngineBadge" class="badge">Động cơ: Chuẩn D65 (chưa chấm ô chuẩn)</span>
-          <button id="btnResetPhotoCal" class="btn btn-sm" type="button">↺ Dùng chuẩn D65</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button id="btnUndoPhotoPick" class="btn btn-sm btn-gold" type="button" disabled>↩ Hoàn tác</button>
+            <button id="btnResetPhotoCal" class="btn btn-sm" type="button">↺ Chấm lại từ đầu</button>
+          </div>
         </div>
         <div class="muted mono" id="pickedSummary" style="margin-top:6px;font-size:11.5px;">
           Trắng: — | Xám: — | Đen: — | Ô Gamut: 0/4 | Mẫu: —
@@ -672,10 +675,10 @@ const INDICATOR_LIBRARY = {
   },
   cur_antho: {
     id: "cur_antho", name: "Hệ kép Curcumin + Anthocyanin",
-    desc: "Kết hợp đổi màu rộng cho bao bì thực phẩm (Đỏ cam → Vàng lục ở pH 6,5–7,0 → Nâu sẫm ở pH > 7,5).",
+    desc: "Kết hợp đổi màu rộng cho bao bì thực phẩm (Hồng cam → Vàng lục ở pH 6,5–7,0 → Nâu sẫm ở pH > 7,5).",
     points: [
-      { pH: 4.0, L: 52.0, a: 26.0, b: 14.0 },
-      { pH: 5.0, L: 54.0, a: 15.0, b: 18.0 },
+      { pH: 4.0, L: 50.0, a: 28.0, b: -4.0 },
+      { pH: 5.0, L: 53.0, a: 16.0, b: 4.0  },
       { pH: 6.0, L: 55.0, a: 5.0,  b: 24.0 },
       { pH: 6.5, L: 53.0, a: 1.0,  b: 26.0 },
       { pH: 7.0, L: 48.0, a: -5.0, b: 20.0 },
@@ -758,7 +761,7 @@ function labToRgb(L, a, b){
     linToSrgb( 0.0556434 * X - 0.2040259 * Y + 1.0572252 * Z)
   ];
 }
-function ciede2000(c1, c2){
+function ciede2000(c1, c2, kL=1.0, kC=1.0, kH=1.0){
   const rad = Math.PI / 180, deg = 180 / Math.PI;
   const C1 = Math.hypot(c1.a, c1.b), C2 = Math.hypot(c2.a, c2.b);
   const Cbar = 0.5 * (C1 + C2), Cbar7 = Math.pow(Cbar, 7);
@@ -784,9 +787,15 @@ function ciede2000(c1, c2){
   const dTheta = 30 * Math.exp(-Math.pow((Hbp - 275) / 25, 2));
   const Cbp7 = Math.pow(Cbp, 7), RC = 2 * Math.sqrt(Cbp7 / (Cbp7 + 6103515625));
   const L50 = (Lbp - 50) * (Lbp - 50);
-  const SL = 1 + (0.015 * L50) / Math.sqrt(20 + L50), SC = 1 + 0.045 * Cbp, SH = 1 + 0.015 * Cbp * T;
+  const SL = kL * (1 + (0.015 * L50) / Math.sqrt(20 + L50));
+  const SC = kC * (1 + 0.045 * Cbp);
+  const SH = kH * (1 + 0.015 * Cbp * T);
   const RT = -Math.sin(2 * dTheta * rad) * RC;
   return Math.sqrt(Math.pow(dLp / SL, 2) + Math.pow(dCp / SC, 2) + Math.pow(dHp / SH, 2) + RT * (dCp / SC) * (dHp / SH));
+}
+function ciede2000Chroma(c1, c2){
+  // Chromaticity-priority CIEDE2000 (kL=6.0, kC=1.6, kH=0.8): robust against exposure/backing brightness L* shifts
+  return ciede2000(c1, c2, 6.0, 1.6, 0.8);
 }
 function trimmedMean(arr, frac=0.15){
   if (!arr.length) return 0;
@@ -927,17 +936,17 @@ function compileCurve(pts){
   let maxSens = 0;
   for (let i=0;i<grid.length;i++){
     const lo = grid[Math.max(0,i-1)], hi = grid[Math.min(grid.length-1,i+1)];
-    grid[i].sens = ciede2000(lo, hi) / Math.max(0.01, hi.pH - lo.pH);
+    grid[i].sens = ciede2000Chroma(lo, hi) / Math.max(0.01, hi.pH - lo.pH);
     if (grid[i].sens > maxSens) maxSens = grid[i].sens;
   }
   let activeStart = minPH;
   for (let i=1;i<sorted.length-1;i++){
-    if (ciede2000(sorted[0], sorted[i]) < 2.4) activeStart = sorted[i].pH;
+    if (ciede2000Chroma(sorted[0], sorted[i]) < 2.2) activeStart = sorted[i].pH;
     else break;
   }
   let activeEnd = maxPH;
   for (let i=sorted.length-2;i>0;i--){
-    if (ciede2000(sorted[sorted.length-1], sorted[i]) < 1.8) activeEnd = sorted[i].pH;
+    if (ciede2000Chroma(sorted[sorted.length-1], sorted[i]) < 1.5) activeEnd = sorted[i].pH;
     else break;
   }
   // Sample 4 Gamut-specific swatches evenly across active curve for printed Reference Card
@@ -952,13 +961,13 @@ function predictUniversalPH(labObs, compiled){
   const { grid, evalAt, sorted, minPH, maxPH, activeStart, activeEnd } = compiled;
   let bestIdx = 0, bestDE = 1e9;
   for (let i=0;i<grid.length;i++){
-    const d = ciede2000(labObs, grid[i]);
+    const d = ciede2000Chroma(labObs, grid[i]);
     if (d < bestDE){ bestDE = d; bestIdx = i; }
   }
   const lo = Math.max(minPH, grid[bestIdx].pH - 0.03), hi = Math.min(maxPH, grid[bestIdx].pH + 0.03);
   let finePH = grid[bestIdx].pH, fineDE = bestDE;
   for (let ph = lo; ph <= hi + 1e-6; ph += 0.002){
-    const d = ciede2000(labObs, evalAt(ph));
+    const d = ciede2000Chroma(labObs, evalAt(ph));
     if (d < fineDE){ fineDE = d; finePH = ph; }
   }
   const sens = grid[bestIdx].sens || 0;
@@ -1108,7 +1117,7 @@ let state = {
   light: "d65"
 };
 
-let photoState = { img: null, pickMode: "film", white: null, gray: null, black: null, gamuts: [null, null, null, null], film: null };
+let photoState = { img: null, pickMode: "film", white: null, gray: null, grayWarn: false, black: null, gamuts: [null, null, null, null], film: null, history: [] };
 let studioPhotoState = { img: null, pickWhite: false, white: null, points: [] };
 let historyLog = [];
 try { historyLog = JSON.parse(localStorage.getItem("ph_universal_log_v4") || "[]"); } catch(e){ historyLog = []; }
@@ -1118,7 +1127,10 @@ function evaluateDecision(pred){
   if (m.ruleType === "lab"){
     if (pred.matchPct < 55) return { tier: "warn", badge: `LỆCH CHUẨN (${pred.matchPct}%)`, title: "Màu đo khác xa đường chuẩn đã nạp", advice: `ΔE₀₀(⊥) = ${fmtNum(pred.dPerp,1)} — kiểm tra xem ảnh có bị chói, lẫn tạp chất màu, hoặc chọn đúng chất chỉ thị hay chưa.` };
     if (pred.matchPct < 75) return { tier: "warn", badge: `KHỚP TRUNG BÌNH (${pred.matchPct}%)`, title: "Kết quả tham khảo (lệch nhẹ ánh sáng/nền)", advice: "Khuyến nghị chấm thêm Ô Xám/Đen hoặc các ô màu Gamut trên viền thẻ để nâng chuẩn Root-Polynomial 3×6." };
-    return { tier: "lab", badge: `ĐẠT CHUẨN LAB (${pred.matchPct}%)`, title: `Định lượng khớp tốt trên đường chuẩn ${state.indicatorName}`, advice: `Độ nhạy cục bộ ${fmtNum(pred.sens,1)} ΔE₀₀/pH • Sai lệch hình học ΔE₀₀(⊥) = ${fmtNum(pred.dPerp,2)}.` };
+    return { tier: "lab", badge: `ĐẠT CHUẨN LAB (${pred.matchPct}%)`, title: `Định lượng khớp tốt trên đường chuẩn ${state.indicatorName}`, advice: `Độ nhạy cục bộ ${fmtNum(pred.sens,1)} ΔE₀₀/pH • Sai lệch sắc độ ΔE₀₀(⊥) = ${fmtNum(pred.dPerp,2)}.` };
+  }
+  if (pred.matchPct < 35){
+    return { tier: "warn", badge: `MÀU NGOÀI DẢI CHUẨN (${pred.matchPct}%)`, title: "Màu vừa chấm không khớp đường chuẩn chất chỉ thị", advice: "Kiểm tra lại điểm chấm có đúng tâm màng cảm biến, không bị chói/lẫn nền trắng, hoặc chọn đúng chất chỉ thị." };
   }
   if (m.ruleType === "upper"){
     if (pred.pHNum < state.t1) return { tier: "normal", ...m.msg[0] };
@@ -1519,6 +1531,66 @@ function selectPickMode(m){
   photoState.pickMode = m;
   document.querySelectorAll(".pick-btn").forEach(b => b.classList.toggle("btn-primary", b.dataset.pick === m));
 }
+function clonePhotoSnapshot(logged=false){
+  return {
+    white: photoState.white ? { ...photoState.white } : null,
+    gray: photoState.gray ? { ...photoState.gray } : null,
+    grayWarn: !!photoState.grayWarn,
+    black: photoState.black ? { ...photoState.black } : null,
+    gamuts: photoState.gamuts.map(g => g ? { ...g } : null),
+    film: photoState.film ? { ...photoState.film } : null,
+    pickMode: photoState.pickMode,
+    logged
+  };
+}
+function resetMeasResultCard(){
+  document.getElementById("measHeroCard").setAttribute("data-tier", "lab");
+  document.getElementById("measPhOut").textContent = "—";
+  document.getElementById("measTierBadge").textContent = "Chờ chấm mẫu";
+  document.getElementById("measMatchOut").textContent = "Khớp chuẩn: —";
+  document.getElementById("measTierTitle").textContent = "Chạm vào tâm vùng đổi màu trên ảnh";
+  document.getElementById("measTierAdvice").textContent = "Thuật toán tự trích vùng ROI 25×25 px, loại bỏ pixel chói lóa (L* > 92), tỉa 15% nhiễu biên và chiếu lên đường cong 3D CIEDE2000.";
+  document.getElementById("measPin").style.display = "none";
+  document.getElementById("measLabOut").textContent = "L* — | a* — | b* —";
+  document.getElementById("measDeOut").textContent = "—";
+  document.getElementById("measChromaOut").textContent = "—";
+  document.getElementById("measQualOut").textContent = "—";
+}
+function updatePhotoUiState(){
+  const nH = photoState.history.length;
+  const undoBtn = document.getElementById("btnUndoPhotoPick");
+  undoBtn.disabled = nH === 0;
+  undoBtn.textContent = nH ? `↩ Hoàn tác (${nH})` : "↩ Hoàn tác";
+
+  const gCnt = photoState.gamuts.filter(Boolean).length;
+  const hasValidGray = !!(photoState.gray && !photoState.grayWarn);
+  const cnt = (photoState.white?1:0) + (hasValidGray?1:0) + (photoState.black?1:0) + gCnt;
+  const calLabel = cnt >= 4 ? `Root-Polynomial 3×6 (${cnt} điểm)` : (cnt >= 1 ? `Cân bằng sáng (${cnt} điểm)` : "Chuẩn D65 (chưa chấm ô chuẩn)");
+  document.getElementById("calEngineBadge").textContent = `Động cơ: ${calLabel}`;
+
+  const lblMap = {
+    white: photoState.white ? "1. Ô Trắng ✓" : "1. Chấm Ô Trắng",
+    gray:  photoState.gray  ? (photoState.grayWarn ? "2. Ô Xám ⚠" : "2. Ô Xám 50% ✓") : "2. Ô Xám 50% (chỉ khi có thẻ)",
+    black: photoState.black ? "3. Ô Đen 20% ✓" : "3. Ô Đen 20% (tùy chọn)",
+    film:  photoState.film  ? "4. Tâm Mẫu ★ ✓" : "4. Chấm Tâm Mẫu ★"
+  };
+  document.querySelectorAll("#panelMeasure .pick-btn").forEach(b => {
+    const k = b.dataset.pick;
+    if (lblMap[k]) b.textContent = lblMap[k];
+  });
+  const sumEl = document.getElementById("pickedSummary");
+  if (!photoState.img){
+    sumEl.style.color = "";
+    sumEl.textContent = "Trắng: — | Xám: — | Đen: — | Ô Gamut: 0/4 | Mẫu: —";
+  } else if (photoState.grayWarn){
+    sumEl.style.color = "#b45309";
+    sumEl.textContent = "⚠ Điểm Xám quá giống Ô Trắng (đã tự bỏ qua để tránh sai số). Nếu chụp trên giấy trắng A4, chỉ cần chấm Trắng → Tâm Mẫu!";
+  } else {
+    sumEl.style.color = "";
+    sumEl.textContent = `Trắng:${photoState.white?"✓":"—"} | Xám:${photoState.gray?"✓":"—"} | Đen:${photoState.black?"✓":"—"} | Gamut:${gCnt}/4 | Mẫu:${photoState.film?"✓":"—"}`;
+  }
+}
+document.querySelectorAll("#panelMeasure .pick-btn").forEach(btn => btn.addEventListener("click", () => selectPickMode(btn.dataset.pick)));
 function drawPhotoCanvas(){
   const cv = document.getElementById("photoCanvas"), ctx = cv.getContext("2d");
   if (!photoState.img){ ctx.clearRect(0,0,cv.width,cv.height); return; }
@@ -1558,14 +1630,15 @@ function sampleRoi25(ctx, cv, x, y){
 function computePhotoMeasurement(addToLog=true){
   if (!photoState.film) return;
   const gp = state.compiled.gamutPts;
+  const validGray = (photoState.gray && !photoState.grayWarn) ? photoState.gray : null;
   const pairs = [];
   if (photoState.white) pairs.push({ obs: photoState.white.rgb, ref: NEUTRAL_REF.white });
-  if (photoState.gray)  pairs.push({ obs: photoState.gray.rgb,  ref: NEUTRAL_REF.gray });
+  if (validGray)        pairs.push({ obs: validGray.rgb,         ref: NEUTRAL_REF.gray });
   if (photoState.black) pairs.push({ obs: photoState.black.rgb, ref: NEUTRAL_REF.black });
   photoState.gamuts.forEach((g, i) => { if (g && gp[i]) pairs.push({ obs: g.rgb, ref: gp[i].rgb }); });
 
   const whitePair = photoState.white ? { obs: photoState.white.rgb, ref: NEUTRAL_REF.white } : null;
-  const calFn = fitRootPolyCalibrator(pairs, whitePair, photoState.gray?.rgb, photoState.black?.rgb);
+  const calFn = fitRootPolyCalibrator(pairs, whitePair, validGray?.rgb, photoState.black?.rgb);
   const calLabel = pairs.length >= 4 ? `Root-Polynomial 3×6 (${pairs.length} điểm)` : (pairs.length >= 1 ? `Cân bằng sáng (${pairs.length} điểm)` : "Chuẩn D65 (chưa chấm ô chuẩn)");
   document.getElementById("calEngineBadge").textContent = `Động cơ: ${calLabel}`;
 
@@ -1609,10 +1682,9 @@ document.getElementById("photoInput").addEventListener("change", (e) => {
   img.onload = () => {
     const cv = document.getElementById("photoCanvas");
     cv.height = Math.round(cv.width * (img.height / img.width));
-    photoState = { img, pickMode:"white", white:null, gray:null, black:null, gamuts:[null,null,null,null], film:null };
+    photoState = { img, pickMode:"white", white:null, gray:null, grayWarn:false, black:null, gamuts:[null,null,null,null], film:null, history:[] };
     document.getElementById("photoPlaceholder").classList.add("hidden");
-    selectPickMode("white"); drawPhotoCanvas();
-    document.getElementById("pickedSummary").textContent = "Đã tải ảnh — Bấm vào Ô Trắng chuẩn trên thẻ (hoặc bấm thẳng 4. Chấm Tâm Mẫu)";
+    resetMeasResultCard(); selectPickMode("white"); drawPhotoCanvas(); updatePhotoUiState();
   };
   img.src = url;
 });
@@ -1623,20 +1695,44 @@ document.getElementById("photoCanvas").addEventListener("click", (ev) => {
   const ctx = cv.getContext("2d"); ctx.drawImage(photoState.img, 0, 0, cv.width, cv.height);
   const roi = sampleRoi25(ctx, cv, x, y);
   const pm = photoState.pickMode;
-  if (pm === "white"){ photoState.white = { x, y, ...roi }; selectPickMode("gray"); }
-  else if (pm === "gray"){ photoState.gray = { x, y, ...roi }; selectPickMode("film"); }
+  photoState.history.push(clonePhotoSnapshot(pm === "film"));
+  if (pm === "white"){
+    photoState.white = { x, y, ...roi };
+    if (photoState.gray){ photoState.grayWarn = Math.abs(rgbToLab(...photoState.gray.rgb).L - rgbToLab(...roi.rgb).L) < 12; }
+    selectPickMode("film");
+  }
+  else if (pm === "gray"){
+    photoState.gray = { x, y, ...roi };
+    photoState.grayWarn = !!(photoState.white && Math.abs(rgbToLab(...roi.rgb).L - rgbToLab(...photoState.white.rgb).L) < 12);
+    selectPickMode("film");
+  }
   else if (pm === "black"){ photoState.black = { x, y, ...roi }; selectPickMode("film"); }
   else if (pm.startsWith("g")){ const idx = parseInt(pm.slice(1), 10); photoState.gamuts[idx] = { x, y, ...roi }; selectPickMode(idx < 3 ? `g${idx+1}` : "film"); }
   else { photoState.film = { x, y, ...roi }; computePhotoMeasurement(true); }
-  drawPhotoCanvas();
-  const gCnt = photoState.gamuts.filter(Boolean).length;
-  document.getElementById("pickedSummary").textContent = `Trắng:${photoState.white?"✓":"—"} | Xám:${photoState.gray?"✓":"—"} | Đen:${photoState.black?"✓":"—"} | Gamut:${gCnt}/4 | Mẫu:${photoState.film?"✓":"—"}`;
+  if (pm !== "film" && photoState.film) computePhotoMeasurement(false);
+  drawPhotoCanvas(); updatePhotoUiState();
+});
+document.getElementById("btnUndoPhotoPick").addEventListener("click", () => {
+  if (!photoState.history.length) return;
+  const prev = photoState.history.pop();
+  photoState.white = prev.white; photoState.gray = prev.gray; photoState.grayWarn = prev.grayWarn;
+  photoState.black = prev.black; photoState.gamuts = prev.gamuts; photoState.film = prev.film;
+  if (prev.logged && historyLog.length){
+    historyLog.shift();
+    try { localStorage.setItem("ph_universal_log_v4", JSON.stringify(historyLog)); } catch(e){}
+    renderHistory();
+  }
+  selectPickMode(prev.pickMode || "white");
+  if (photoState.film) computePhotoMeasurement(false);
+  else resetMeasResultCard();
+  drawPhotoCanvas(); updatePhotoUiState();
 });
 document.getElementById("btnResetPhotoCal").addEventListener("click", () => {
-  photoState.white = null; photoState.gray = null; photoState.black = null; photoState.gamuts = [null,null,null,null];
-  drawPhotoCanvas();
-  document.getElementById("calEngineBadge").textContent = "Động cơ: Chuẩn D65 (chưa chấm ô chuẩn)";
-  if (photoState.film) computePhotoMeasurement(false);
+  if (photoState.white || photoState.gray || photoState.black || photoState.gamuts.some(Boolean) || photoState.film){
+    photoState.history.push(clonePhotoSnapshot(false));
+  }
+  photoState.white = null; photoState.gray = null; photoState.grayWarn = false; photoState.black = null; photoState.gamuts = [null,null,null,null]; photoState.film = null;
+  selectPickMode("white"); resetMeasResultCard(); drawPhotoCanvas(); updatePhotoUiState();
 });
 
 // ======================== 10. STUDIO QUICK-APPLY HANDLERS ========================
@@ -1740,7 +1836,7 @@ document.getElementById("calPhotoCanvas").addEventListener("click", (ev) => {
   renderCalPointsTable(); drawCalPhotoCanvas();
 });
 document.getElementById("btnUndoCalPt").addEventListener("click", () => { studioPhotoState.points.pop(); renderCalPointsTable(); drawCalPhotoCanvas(); });
-document.getElementById("btnClearCalPt").addEventListener("click", () => { studioPhotoState.points=[]; renderCalPointsTable(); drawCalPhotoCanvas(); });
+document.getElementById("btnClearCalPt").addEventListener("click", () => { studioPhotoState.points=[]; studioPhotoState.white=null; document.getElementById("calWhiteStatus").textContent="Trắng: Mặc định"; renderCalPointsTable(); drawCalPhotoCanvas(); });
 document.getElementById("btnApplyPhotoCurve").addEventListener("click", () => {
   if (studioPhotoState.points.length < 3){ alert("Cần chấm tối thiểu 3 mốc pH trên ảnh dãy đệm để dựng đường chuẩn!"); return; }
   state.indicatorId = "custom";
