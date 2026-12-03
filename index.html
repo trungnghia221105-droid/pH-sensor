@@ -2,174 +2,785 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hệ thống Đo màu &amp; Đánh giá pH Thông minh (Đa chỉ thị)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Hệ thống Đo màu &amp; Đánh giá pH Thông minh v4.0 (Đa chỉ thị)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Fira+Sans:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Fira+Sans:wght@400;500;600;700&display=swap" /></noscript>
   <style>
 :root{
-  --bg:#edf1f6; --card:#ffffff; --line:#d4dde4; --ink:#0b1526; --muted:#4b5e70;
-  --gold:#f2b81b; --gold-soft:#fef6dc; --soft:#f4f7fa; --tone:#163a5f;
+  /* Design System Tokens (design-system/smart-ph-sensor/MASTER.md) */
+  --color-primary:#1E40AF;
+  --color-primary-hover:#1D4ED8;
+  --color-on-primary:#FFFFFF;
+  --color-secondary:#3B82F6;
+  --color-on-secondary:#000000;
+  --color-accent:#D97706;
+  --color-accent-bright:#F59E0B;
+  --color-accent-soft:#FEF3C7;
+  --color-on-accent:#000000;
+  --color-background:#F8FAFC;
+  --color-foreground:#0F172A;
+  --color-heading:#1E3A8A;
+  --color-card:#FFFFFF;
+  --color-card-foreground:#1E3A8A;
+  --color-muted:#E9EEF6;
+  --color-muted-foreground:#475569;
+  --color-border:#DBEAFE;
+  --color-border-strong:#CBD5E1;
+  --color-destructive:#DC2626;
+  --color-on-destructive:#FFFFFF;
+  --color-ring:#1E40AF;
+
+  /* Harmonized Clinical Navy Navigation Rail */
+  --rail-bg:#0F1C3A;
+  --rail-surface:#17284E;
+  --rail-border:#263D6E;
+  --rail-ink:#F1F5F9;
+  --rail-muted:#B8CAE4;
+
+  /* Typography */
+  --font-heading:"Fira Code",ui-monospace,SFMono-Regular,Consolas,monospace;
+  --font-body:"Fira Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+
+  /* Spacing Rhythm (4/8px) */
+  --space-xs:4px;
+  --space-sm:8px;
+  --space-md:16px;
+  --space-lg:24px;
+  --space-xl:32px;
+  --space-2xl:48px;
+  --space-3xl:64px;
+
+  /* Shadows & Radii */
+  --shadow-sm:0 1px 2px rgba(15,23,42,.05);
+  --shadow-md:0 4px 10px rgba(30,58,138,.08),0 1px 3px rgba(15,23,42,.05);
+  --shadow-lg:0 10px 18px rgba(30,58,138,.10),0 3px 6px rgba(15,23,42,.06);
+  --shadow-xl:0 20px 32px rgba(15,28,58,.18),0 6px 14px rgba(15,28,58,.10);
+  --radius-sm:8px;
+  --radius-md:12px;
+  --radius-lg:16px;
+
+  /* Semantic Scientific Tier Colors (>= 5:1 contrast with white ink) */
+  --tier-lab:#1E3A8A;
+  --tier-lab-end:#1E40AF;
+  --tier-normal:#065F46;
+  --tier-normal-end:#047857;
+  --tier-warn:#92400E;
+  --tier-warn-end:#B45309;
+  --tier-danger:#991B1B;
+  --tier-danger-end:#B91C1C;
+
+  /* Semantic Aliases */
+  --bg:var(--color-background);
+  --card:var(--color-card);
+  --line:var(--color-border-strong);
+  --ink:var(--color-foreground);
+  --muted:var(--color-muted-foreground);
+  --gold:var(--color-accent-bright);
+  --gold-soft:var(--color-accent-soft);
+  --soft:var(--color-muted);
+  --tone:var(--tier-lab);
+  --tone-end:var(--tier-lab-end);
+  --tone-ring:rgba(59,130,246,.35);
 }
+
 *{box-sizing:border-box}
 html,body{max-width:100%;overflow-x:clip}
-body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:14.5px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
-.wrap{min-height:100vh;width:100%;min-width:0}
-.side{background:var(--ink);color:#fff;position:sticky;top:0;z-index:20;box-shadow:0 4px 14px rgba(11,21,38,.18);min-width:0}
-.brand{padding:10px 12px 8px;display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
-.brand-title{min-width:0;flex:1}
-.brand-title strong{display:block;color:var(--gold);font-size:15.5px;line-height:1.2}
-.brand-title span{display:block;font-size:11px;color:#b2c4d6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sec-lbl{display:none;font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#7f97b0;text-transform:uppercase;padding:10px 14px 4px}
-/* Tier 1: Top Mode Bar on mobile / vertical in sidebar */
-.mode-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:0 10px 10px}
-@media(min-width:640px){.mode-bar{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.mode-btn{display:flex;align-items:center;gap:5px;min-width:0;min-height:36px;padding:5px 8px;border:1px solid #263954;border-radius:10px;background:#14233b;color:#cfdbe8;font:650 11.5px/1.2 inherit;cursor:pointer;text-align:left;transition:.15s}
-.mode-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mode-btn[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:var(--ink);font-weight:800}
-.mode-btn:focus-visible,.nav-btn:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.file-label:focus-within{outline:3px solid #38bdf8;outline-offset:2px}
-/* Tier 2: Bottom Navigation on mobile */
-.side nav{position:fixed;left:0;right:0;bottom:0;z-index:25;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;background:var(--ink);padding:5px 6px calc(5px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(11,21,38,.2)}
-.nav-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;padding:5px 2px;border:0;border-radius:10px;background:none;color:#bfd0e0;font:650 11px/1.2 inherit;cursor:pointer}
-.nav-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.nav-btn[aria-current="page"]{background:var(--gold);color:var(--ink);font-weight:800}
-.org{display:none;font-size:11.5px;color:#8fa6bd;padding:16px 14px;border-top:1px solid #1d2f4b;margin-top:auto}
+body{
+  margin:0;padding:0;
+  background:var(--color-background);
+  color:var(--color-foreground);
+  font:400 14.5px/1.55 var(--font-body);
+  font-variant-numeric:tabular-nums;
+  -webkit-font-smoothing:antialiased;
+}
+.svg-sprite{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
+.ico{width:18px;height:18px;flex:0 0 auto;display:inline-block;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.95;stroke-linecap:round;stroke-linejoin:round}
+.ico-xs{width:14px;height:14px;stroke-width:2.1}
+.ico-sm{width:16px;height:16px}
+.ico-lg{width:22px;height:22px}
 
-main{padding:14px 12px 92px;max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:14px;min-width:0}
-@media(min-width:980px){
-  .wrap{display:grid;grid-template-columns:272px minmax(0,1fr)}
-  .side{height:100vh;display:flex;flex-direction:column;overflow-y:auto}
-  .brand{padding:20px 16px 12px;display:block}
-  .brand-title strong{font-size:18px}
-  .sec-lbl{display:block}
-  .mode-bar{grid-template-columns:1fr;padding:0 12px 8px;gap:6px}
-  .mode-btn{min-height:42px;font-size:13px;padding:8px 11px}
-  .side nav{position:static;display:flex;flex-direction:column;gap:5px;padding:0 12px 12px;box-shadow:none}
-  .nav-btn{flex-direction:row;justify-content:flex-start;gap:11px;min-height:44px;padding:9px 12px;font-size:14px}
-  .org{display:block}
-  main{padding:22px 26px 36px;width:100%}
+.wrap{min-height:100vh;width:100%;min-width:0}
+
+/* ==================== NAVIGATION RAIL (MOBILE TOP + BOTTOM / DESKTOP SIDEBAR) ==================== */
+.side{
+  background:var(--rail-bg);
+  color:var(--rail-ink);
+  position:sticky;top:0;z-index:20;
+  box-shadow:0 4px 16px rgba(15,28,58,.22);
+  border-bottom:1px solid var(--rail-border);
+  min-width:0;
+}
+.brand{
+  padding:10px 12px 8px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  min-width:0;
+}
+.brand-id{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.brand-mark{
+  width:34px;height:34px;flex:0 0 34px;
+  display:grid;place-items:center;
+  border-radius:10px;
+  background:linear-gradient(135deg,var(--color-primary),var(--color-secondary));
+  color:#FFFFFF;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25);
+}
+.brand-title{min-width:0;flex:1}
+.brand-title strong{
+  display:block;
+  font-family:var(--font-heading);
+  color:#FFFFFF;
+  font-size:14.5px;font-weight:700;line-height:1.2;letter-spacing:-.02em;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.brand-title span{
+  display:block;font-size:11px;color:var(--rail-muted);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px;
+}
+.sec-lbl{
+  display:none;
+  font-family:var(--font-heading);
+  font-size:10.5px;font-weight:600;letter-spacing:.08em;
+  color:var(--rail-muted);text-transform:uppercase;
+  padding:14px 16px 6px;
 }
 
-.top-status{background:var(--card);border-radius:14px;padding:12px 15px;box-shadow:0 4px 16px rgba(11,21,38,.07);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
-.top-status h1{margin:0;font-size:clamp(19px,3vw,26px);line-height:1.2;font-weight:850}
-.note{margin:3px 0 0;font-size:12.5px;color:#624a04;font-weight:600}
-.badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:11.8px;font-weight:750;background:#e2e8f0;color:#1e293b}
-.badge-gold{background:var(--gold-soft);color:#6e4b00;border:1px solid #f0cf65}
-.badge-green{background:#dcfce7;color:#14532d;border:1px solid #86efac}
-.badge-amber{background:#fef3c7;color:#78350f;border:1px solid #fcd34d}
-.badge-red{background:#fee2e2;color:#7f1d1d;border:1px solid #fca5a5}
-.card{background:var(--card);border-radius:15px;padding:14px;box-shadow:0 6px 20px rgba(11,21,38,.07);min-width:0;max-width:100%}
-.card h2{margin:0 0 10px;font-size:16.5px;font-weight:800}
-.card h3{margin:0 0 8px;font-size:14.5px;font-weight:800}
-.muted{color:var(--muted);font-size:12.8px;overflow-wrap:anywhere}
-.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-variant-numeric:tabular-nums}
+/* Tier 1: Evaluation Mode Switcher */
+.mode-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 12px 10px}
+@media(min-width:640px){.mode-bar{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.mode-btn{
+  display:flex;align-items:center;gap:7px;
+  min-width:0;min-height:44px;padding:6px 10px;
+  border:1px solid var(--rail-border);border-radius:10px;
+  background:var(--rail-surface);color:var(--rail-ink);
+  font:600 12px/1.2 var(--font-body);
+  cursor:pointer;text-align:left;
+  transition:background-color 180ms ease,border-color 180ms ease,color 180ms ease;
+}
+.mode-btn:hover{background:#213666;border-color:#4F75C2}
+.mode-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.mode-btn[aria-pressed="true"]{
+  background:var(--color-accent-bright);
+  border-color:var(--color-accent);
+  color:var(--color-on-accent);
+  font-weight:700;
+  box-shadow:0 2px 8px rgba(217,119,6,.32);
+}
+
+/* Tier 2: Bottom Tab Bar on Mobile */
+.side nav{
+  position:fixed;left:0;right:0;bottom:0;z-index:25;
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;
+  background:var(--rail-bg);
+  border-top:1px solid var(--rail-border);
+  padding:6px 8px calc(6px + env(safe-area-inset-bottom));
+  box-shadow:0 -6px 20px rgba(15,28,58,.26);
+}
+.nav-btn{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  min-height:54px;padding:6px 4px;border:1px solid transparent;border-radius:10px;
+  background:transparent;color:var(--rail-muted);
+  font:600 11px/1.15 var(--font-body);
+  cursor:pointer;text-align:center;
+  transition:background-color 180ms ease,color 180ms ease,border-color 180ms ease;
+}
+.nav-btn:hover{background:var(--rail-surface);color:#FFFFFF}
+.nav-btn svg{width:20px;height:20px}
+.nav-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.nav-btn[aria-current="page"]{
+  background:var(--color-primary);
+  border-color:#60A5FA;
+  color:#FFFFFF;
+  font-weight:700;
+}
+.org{
+  display:none;
+  font-size:11.5px;line-height:1.55;
+  color:var(--rail-muted);
+  padding:16px;
+  border-top:1px solid var(--rail-border);
+  margin-top:auto;
+}
+.org strong{display:block;color:#FFFFFF;font-family:var(--font-heading);font-size:11.5px;margin-bottom:2px}
+
+/* Focus visibility (WCAG 2.2 AA/AAA — never obscured) */
+:is(button,input,select,textarea,summary,a,[tabindex]){scroll-margin-top:138px;scroll-margin-bottom:92px}
+.mode-btn:focus-visible,.nav-btn:focus-visible{outline:2.5px solid var(--color-accent-bright);outline-offset:2px}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,.file-label:focus-within,.subtab-btn:focus-visible{
+  outline:2.5px solid var(--color-ring);outline-offset:2px;
+}
+
+/* Main Workspace */
+main{
+  padding:14px 12px calc(92px + env(safe-area-inset-bottom));
+  max-width:1240px;margin:0 auto;
+  display:flex;flex-direction:column;gap:16px;
+  min-width:0;
+}
+@media(min-width:768px){
+  main{padding:18px 20px calc(96px + env(safe-area-inset-bottom));gap:18px}
+}
+@media(min-width:980px){
+  .wrap{display:grid;grid-template-columns:280px minmax(0,1fr)}
+  .side{
+    height:100vh;display:flex;flex-direction:column;overflow-y:auto;
+    border-bottom:0;border-right:1px solid var(--rail-border);
+  }
+  .brand{padding:20px 16px 14px;border-bottom:1px solid var(--rail-border)}
+  .brand-title strong{font-size:15px}
+  #mobileLotChip{display:none}
+  .sec-lbl{display:block}
+  .mode-bar{grid-template-columns:1fr;padding:0 12px 8px;gap:6px}
+  .mode-btn{min-height:42px;font-size:13px;padding:8px 12px}
+  .side nav{
+    position:static;display:flex;flex-direction:column;gap:6px;
+    padding:0 12px 16px;box-shadow:none;border-top:0;
+  }
+  .nav-btn{flex-direction:row;justify-content:flex-start;gap:11px;min-height:44px;padding:9px 12px;font-size:13.5px}
+  .org{display:block}
+  main{padding:24px 32px 48px;width:100%;gap:20px}
+  :is(button,input,select,textarea,summary,a,[tabindex]){scroll-margin-top:28px;scroll-margin-bottom:28px}
+}
+
+/* ==================== TOP STATUS HEADER ==================== */
+.top-status{
+  background:var(--color-card);
+  border:1px solid var(--color-border);
+  border-radius:var(--radius-lg);
+  padding:14px 16px;
+  box-shadow:var(--shadow-sm);
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;
+}
+.top-status-main{min-width:0;flex:1 1 260px}
+.top-status-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.top-status h1{
+  margin:0;
+  font-family:var(--font-heading);
+  color:var(--color-heading);
+  font-size:clamp(18px,2.8vw,24px);
+  line-height:1.25;font-weight:700;letter-spacing:-.02em;
+}
+.ind-meta{margin-top:4px;font-size:13px;color:var(--color-muted-foreground)}
+.ind-meta b{color:var(--color-foreground)}
+.note{
+  margin:8px 0 0;
+  padding:7px 10px;
+  border-left:3px solid var(--color-primary);
+  border-radius:0 8px 8px 0;
+  background:#EFF6FF;
+  font-size:12.5px;line-height:1.45;
+  color:#1E3A8A;font-weight:500;
+}
+
+/* ==================== BADGES & CHIPS ==================== */
+.badge{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:4px 10px;border-radius:999px;
+  font-size:11.8px;font-weight:700;line-height:1.2;
+  white-space:nowrap;max-width:100%;
+  background:var(--color-muted);color:var(--color-heading);
+  border:1px solid var(--color-border);
+}
+.badge-gold{background:var(--color-accent-soft);color:#78350F;border-color:#F59E0B}
+.badge-green{background:#DCFCE7;color:#14532D;border-color:#86EFAC}
+.badge-amber{background:#FEF3C7;color:#78350F;border-color:#FCD34D}
+.badge-red{background:#FEE2E2;color:#7F1D1D;border-color:#FCA5A5}
+.lot-chip{
+  background:rgba(245,158,11,.18);
+  color:#FDE68A;
+  border:1px solid rgba(245,158,11,.55);
+  font-size:11px;padding:3px 8px;flex:0 0 auto;
+}
+
+/* ==================== CARDS, TYPOGRAPHY & GRIDS ==================== */
+.card{
+  background:var(--color-card);
+  border:1px solid var(--color-border);
+  border-radius:var(--radius-lg);
+  padding:16px;
+  box-shadow:var(--shadow-md);
+  min-width:0;max-width:100%;
+}
+@media(min-width:768px){.card{padding:20px}}
+.card h2{
+  margin:0 0 12px;
+  font-family:var(--font-heading);
+  color:var(--color-heading);
+  font-size:16px;font-weight:700;line-height:1.3;letter-spacing:-.015em;
+}
+.card h3{
+  margin:0 0 10px;
+  font-family:var(--font-heading);
+  color:var(--color-heading);
+  font-size:14px;font-weight:700;line-height:1.3;
+}
+.muted{color:var(--color-muted-foreground);font-size:12.8px;overflow-wrap:anywhere}
+.mono{font-family:var(--font-heading);font-variant-numeric:tabular-nums}
 .row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;min-width:0}
-.stack{display:flex;flex-direction:column;gap:14px;min-width:0;max-width:100%}
+.stack{display:flex;flex-direction:column;gap:16px;min-width:0;max-width:100%}
 .grid-2,.grid-sub,.grid-3,.grid-4,.grid-5{min-width:0}
 .grid-2>*,.grid-sub>*,.grid-3>*,.grid-4>*,.grid-5>*{min-width:0}
-.grid-2{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.grid-2{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .grid-sub{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.grid-4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-.grid-5{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-@media(min-width:820px){.grid-2{grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);align-items:start}.grid-4{grid-template-columns:repeat(4,1fr)}.grid-5{grid-template-columns:repeat(5,1fr)}}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.grid-4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.grid-5{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(max-width:819px){
+  .grid-5>:last-child:nth-child(odd){grid-column:1/-1}
+}
+@media(min-width:820px){
+  .grid-2{grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);align-items:start;gap:20px}
+  .grid-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .grid-5{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .sticky-col{position:sticky;top:20px}
+}
 
-.btn,.file-label{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:7px 11px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:650 12.8px/1.25 inherit;cursor:pointer;text-align:center;transition:.12s}
-.btn:hover{background:#f8fafc;border-color:#94a3b8}
-.btn-primary,.btn-active,.file-label{background:var(--ink);border-color:var(--ink);color:#fff}
-.btn-primary:hover,.btn-active:hover,.file-label:hover{background:#192b49}
-.btn-gold{background:var(--gold);border-color:var(--gold);color:var(--ink);font-weight:800}
-.btn-gold:hover{background:#e1a910}
-.btn-sm{min-height:34px;padding:5px 9px;font-size:12px}
+/* ==================== CONTROLS & INPUTS (TOUCH >= 44px MOBILE) ==================== */
+.btn,.file-label{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:44px;padding:8px 14px;
+  border:1.5px solid var(--color-border-strong);
+  border-radius:10px;
+  background:#FFFFFF;color:var(--color-foreground);
+  font:600 13px/1.25 var(--font-body);
+  cursor:pointer;text-align:center;
+  transition:background-color 180ms ease,border-color 180ms ease,color 180ms ease,box-shadow 180ms ease;
+}
+.btn:hover:not(:disabled){background:#EFF6FF;border-color:var(--color-primary);color:var(--color-heading)}
+.btn:disabled{opacity:.48;cursor:not-allowed}
+.btn-primary,.btn-active,.file-label{
+  background:var(--color-primary);
+  border-color:var(--color-primary);
+  color:var(--color-on-primary);
+  font-weight:700;
+  box-shadow:var(--shadow-sm);
+}
+.btn-primary:hover:not(:disabled),.btn-active:hover:not(:disabled),.file-label:hover{
+  background:var(--color-primary-hover);
+  border-color:var(--color-primary-hover);
+  color:#FFFFFF;
+  box-shadow:var(--shadow-md);
+}
+.btn-gold{
+  background:var(--color-accent);
+  border-color:var(--color-accent);
+  color:var(--color-on-accent);
+  font-weight:700;
+  box-shadow:var(--shadow-sm);
+}
+.btn-gold:hover:not(:disabled){
+  background:var(--color-accent-bright);
+  border-color:var(--color-accent);
+  color:#000000;
+  box-shadow:var(--shadow-md);
+}
+.btn-sm{min-height:40px;padding:6px 11px;font-size:12.5px}
+.light-btn{padding:6px 8px;gap:5px;font-size:12px}
+@media(min-width:980px){
+  .btn,.file-label{min-height:40px}
+  .btn-sm{min-height:36px;padding:5px 10px;font-size:12.2px}
+  .light-btn{padding:6px 7px;font-size:11.6px}
+}
 .sr-file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-input[type=text],input[type=number],select,textarea{width:100%;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;font:13px/1.4 inherit;background:#fff;color:var(--ink)}
-input[type=text],input[type=number],select{min-height:40px}
-textarea{font-family:ui-monospace,Consolas,monospace;font-size:12px;resize:vertical}
-label.lbl{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px}
 
-input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:38px;margin:2px 0;background:transparent}
-input[type=range]::-webkit-slider-runnable-track{height:16px;border-radius:8px;background:var(--scale);border:1px solid #cbd5e1}
-input[type=range]::-moz-range-track{height:16px;border-radius:8px;background:var(--scale);border:1px solid #cbd5e1}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:30px;margin-top:-8px;border:3px solid #fff;border-radius:7px;background:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.35)}
-.ticks{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted)}
+/* Pick Buttons with Swatch Dots & State Indicators */
+.pick-btn{justify-content:flex-start;text-align:left;padding:8px 10px;gap:7px;font-size:12.2px}
+.pick-btn .pick-lbl{flex:1;min-width:0;line-height:1.25}
+.pick-btn .pick-state{display:inline-flex;align-items:center;flex:0 0 auto}
+.pick-btn.is-done:not(.btn-primary){background:#F0FDF4;border-color:#86EFAC;color:#14532D}
+.pick-btn.is-warn:not(.btn-primary){background:#FEF3C7;border-color:#F59E0B;color:#78350F}
+.pick-dot{width:13px;height:13px;border-radius:4px;flex:0 0 13px;border:1.5px solid rgba(15,23,42,.35)}
+.pick-dot-w{background:#F8FAFC}
+.pick-dot-g{background:#808080}
+.pick-dot-k{background:#262626}
 
-.result{background:var(--tone);color:#fff;border-radius:16px;padding:18px;box-shadow:0 12px 26px rgba(11,21,38,.2)}
-.result[data-tier=lab]{--tone:#163a5f}.result[data-tier=normal]{--tone:#08714a}.result[data-tier=warn]{--tone:#98500a}.result[data-tier=danger]{--tone:#ad1f2d}
-.result .badge{background:#fff;color:var(--tone);border:0}
-.hero{font-size:clamp(40px,8vw,64px);font-weight:850;line-height:1.05;letter-spacing:-.02em;margin:2px 0}
-.gauge{position:relative;margin-top:14px}
-.strip{height:16px;border-radius:8px;background:var(--scale);border:2px solid #fff}
-.pin{position:absolute;top:-5px;width:8px;height:26px;margin-left:-4px;border-radius:4px;background:#fff;box-shadow:0 0 0 2px var(--ink);transition:left .15s}
-.segs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:9px}
-.segs span{padding:7px 4px;text-align:center;border:1px solid rgba(255,255,255,.5);border-radius:8px;font-size:12px;font-weight:700}
-.result[data-tier=normal] [data-seg=normal],.result[data-tier=warn] [data-seg=warn],.result[data-tier=danger] [data-seg=danger],.result[data-tier=lab] [data-seg=normal]{background:#fff;color:var(--tone)}
+input[type=text],input[type=number],select,textarea{
+  width:100%;padding:9px 12px;
+  border:1.5px solid var(--color-border-strong);border-radius:10px;
+  font:14px/1.4 var(--font-body);
+  background:#FFFFFF;color:var(--color-foreground);
+  transition:border-color 180ms ease,box-shadow 180ms ease;
+}
+input[type=text],input[type=number],select{min-height:44px}
+@media(min-width:980px){input[type=text],input[type=number],select{min-height:40px;font-size:13.5px}}
+input:focus,select:focus,textarea:focus{border-color:var(--color-primary);box-shadow:0 0 0 3px rgba(30,64,175,.14);outline:none}
+textarea{font-family:var(--font-heading);font-size:12px;resize:vertical}
+label.lbl{display:block;font-size:12.2px;font-weight:700;color:var(--color-heading);margin-bottom:5px}
 
-.stat-box{padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--soft)}
-.stat-box.dark{background:var(--ink);color:#fff;border-color:var(--ink)}
-.stat-box.dark .muted{color:#b7c7d9}
-.stat-line{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:4px;font-size:12.8px}
-.big-val{font-size:21px;font-weight:800}
+/* Range Slider */
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:40px;margin:2px 0;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:16px;border-radius:999px;background:var(--scale);border:1.5px solid #94A3B8}
+input[type=range]::-moz-range-track{height:16px;border-radius:999px;background:var(--scale);border:1.5px solid #94A3B8}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:20px;height:32px;margin-top:-9px;
+  border:3px solid #FFFFFF;border-radius:8px;
+  background:var(--color-heading);
+  box-shadow:0 2px 6px rgba(15,23,42,.35);
+}
+.ticks{display:flex;justify-content:space-between;font-family:var(--font-heading);font-size:11.5px;color:var(--color-muted-foreground);margin-top:4px}
+.ticks-light{color:rgba(255,255,255,.92);font-weight:600}
 
-.photo-box{position:relative;width:100%;min-width:0;min-height:220px;display:flex;align-items:center;justify-content:center;background:var(--soft);border:1.5px dashed #8ca0af;border-radius:12px;overflow:hidden}
+/* ==================== PROMINENT pH RESULT & CLINICAL ALERT HERO ==================== */
+.result{
+  position:relative;overflow:hidden;
+  background:linear-gradient(135deg,var(--tone) 0%,var(--tone-end) 100%);
+  color:#FFFFFF;
+  border-radius:var(--radius-lg);
+  padding:20px;
+  border:2px solid var(--tone-ring);
+  box-shadow:var(--shadow-xl);
+  transition:background 220ms ease,border-color 220ms ease,box-shadow 220ms ease;
+}
+.result::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle at top right,rgba(255,255,255,.16),transparent 58%);
+}
+.result>*{position:relative;z-index:1}
+.result[data-tier=lab]{--tone:var(--tier-lab);--tone-end:var(--tier-lab-end);--tone-ring:#60A5FA}
+.result[data-tier=normal]{--tone:var(--tier-normal);--tone-end:var(--tier-normal-end);--tone-ring:#34D399}
+.result[data-tier=warn]{--tone:var(--tier-warn);--tone-end:var(--tier-warn-end);--tone-ring:#FBBF24}
+.result[data-tier=danger]{
+  --tone:var(--tier-danger);--tone-end:var(--tier-danger-end);--tone-ring:#FCA5A5;
+  box-shadow:0 18px 34px rgba(153,27,27,.30),0 0 0 3px rgba(220,38,38,.25);
+}
+.result-top{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px}
+.result-reading{min-width:0;flex:1 1 180px}
+.result-kicker{
+  display:inline-flex;align-items:center;gap:6px;
+  font-family:var(--font-heading);
+  font-size:11px;font-weight:700;letter-spacing:.07em;
+  color:rgba(255,255,255,.88);text-transform:uppercase;
+}
+.hero-row{display:flex;align-items:center;gap:12px;margin-top:5px;flex-wrap:nowrap}
+.hero{
+  font-size:clamp(34px,7.5vw,52px);
+  font-weight:700;line-height:1.02;letter-spacing:-.03em;
+  margin:0;color:#FFFFFF;white-space:nowrap;
+}
+.sample-chip{
+  width:28px;height:28px;border-radius:8px;
+  border:2.5px solid #FFFFFF;
+  box-shadow:0 2px 8px rgba(0,0,0,.28);
+  flex:0 0 28px;
+}
+.result-meta{display:flex;flex-direction:column;align-items:flex-end;gap:6px;max-width:100%}
+@media(max-width:440px){.result-meta{align-items:flex-start}}
+.tier-pill-wrap{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:5px 12px 5px 8px;border-radius:999px;
+  background:#FFFFFF;color:var(--tone);
+  box-shadow:0 4px 12px rgba(0,0,0,.18);
+  max-width:100%;
+}
+.tier-pill-wrap .badge{
+  background:transparent;border:0;padding:0;color:inherit;
+  font-size:12px;font-weight:800;letter-spacing:.01em;
+  white-space:normal;text-align:left;
+}
+.tier-ico{
+  width:22px;height:22px;border-radius:999px;
+  display:grid;place-items:center;flex:0 0 22px;
+  background:var(--tone);color:#FFFFFF;
+}
+.result[data-tier=danger] .tier-ico{animation:alertPulse 1.8s ease-in-out infinite}
+@keyframes alertPulse{
+  0%,100%{box-shadow:0 0 0 0 rgba(185,28,28,.45)}
+  50%{box-shadow:0 0 0 6px rgba(185,28,28,0)}
+}
+.result-match{
+  font-size:12px;font-weight:600;
+  color:rgba(255,255,255,.94);
+  background:rgba(15,23,42,.24);
+  padding:3px 9px;border-radius:7px;
+  max-width:100%;overflow-wrap:anywhere;
+}
+
+/* Clinical / Action Alert Callout Box inside Result Card */
+.result-callout{
+  margin-top:14px;
+  display:flex;align-items:flex-start;gap:10px;
+  padding:12px 14px;
+  border-radius:12px;
+  background:rgba(11,21,38,.26);
+  border:1px solid rgba(255,255,255,.24);
+  border-left:4px solid #FFFFFF;
+}
+.result[data-tier=warn] .result-callout{border-left-color:#FDE047;background:rgba(69,26,3,.34)}
+.result[data-tier=danger] .result-callout{border-left-color:#FEF08A;background:rgba(69,10,10,.42);border-color:rgba(254,202,202,.45)}
+.callout-ico{flex:0 0 auto;margin-top:2px;color:#FFFFFF}
+.result[data-tier=warn] .callout-ico,.result[data-tier=danger] .callout-ico{color:#FEF08A}
+.callout-body{min-width:0;flex:1}
+.callout-title{font-size:15.5px;font-weight:700;line-height:1.3;color:#FFFFFF}
+.callout-advice{font-size:13px;line-height:1.48;color:rgba(255,255,255,.94);margin-top:3px}
+
+/* CIELAB Spectrum Gauge */
+.gauge{position:relative;margin-top:16px}
+.strip{
+  height:18px;border-radius:999px;
+  background:var(--scale);
+  border:2px solid #FFFFFF;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.22);
+}
+.pin{
+  position:absolute;top:-5px;width:10px;height:28px;margin-left:-5px;
+  border-radius:5px;background:#FFFFFF;
+  box-shadow:0 0 0 2.5px #0F172A,0 3px 8px rgba(0,0,0,.35);
+  transition:left 180ms ease;
+}
+.segs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.segs span{
+  padding:8px 6px;text-align:center;
+  border:1px solid rgba(255,255,255,.42);
+  border-radius:9px;
+  background:rgba(15,23,42,.14);
+  font-size:11.8px;font-weight:600;line-height:1.25;
+  color:rgba(255,255,255,.94);
+  transition:background-color 180ms ease,color 180ms ease,border-color 180ms ease;
+}
+.result[data-tier=normal] [data-seg=normal],
+.result[data-tier=warn] [data-seg=warn],
+.result[data-tier=danger] [data-seg=danger],
+.result[data-tier=lab] [data-seg=normal]{
+  background:#FFFFFF;border-color:#FFFFFF;
+  color:var(--tone);font-weight:800;
+  box-shadow:0 3px 10px rgba(0,0,0,.18);
+}
+
+/* ==================== OPTICAL KPI STATS ==================== */
+.stat-box{
+  padding:11px 12px;
+  border:1px solid var(--color-border);
+  border-left:3px solid var(--color-primary);
+  border-radius:10px;
+  background:var(--color-background);
+}
+.stat-box .muted{font-size:11.8px;font-weight:600}
+.stat-val{font-weight:700;color:var(--color-foreground);margin-top:4px;font-size:13px;overflow-wrap:anywhere}
+.stat-box.dark{
+  background:var(--rail-bg);color:#FFFFFF;
+  border-color:var(--rail-border);border-left-color:var(--color-accent-bright);
+}
+.stat-box.dark .muted{color:var(--rail-muted)}
+.stat-line{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:5px;font-size:12.8px}
+.big-val{font-size:21px;font-weight:700;color:var(--color-heading);margin-top:2px}
+
+/* ==================== PHOTO CANVAS & ALERT BANNERS ==================== */
+.photo-box{
+  position:relative;width:100%;min-width:0;min-height:220px;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--color-background);
+  border:2px dashed #93C5FD;
+  border-radius:var(--radius-md);overflow:hidden;
+}
 canvas{display:block;width:100%;max-width:100%;height:auto;margin:0 auto;border-radius:10px}
-.photo-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;pointer-events:none}
-.q-banner{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;padding:9px 13px;border:1.5px solid;border-radius:11px;font-size:12.5px;font-weight:700}
-.qr-banner{padding:9px 13px;border-radius:11px;background:#dcfce7;border:1.5px solid #86efac;color:#14532d;font-size:12.5px;font-weight:700}
-.subtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:4px;background:#e2e8ef;border-radius:11px;margin-bottom:12px}
-.subtab-btn{min-height:36px;padding:5px 6px;border:0;border-radius:8px;background:transparent;color:var(--ink);font:700 12px/1.2 inherit;cursor:pointer}
-.subtab-btn[aria-selected="true"]{background:var(--ink);color:var(--gold)}
+#photoCanvas{cursor:crosshair}
+.photo-empty{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:20px;pointer-events:none;gap:6px;
+}
+.photo-empty-ico{
+  width:42px;height:42px;border-radius:12px;
+  display:grid;place-items:center;
+  background:#EFF6FF;color:var(--color-primary);
+  border:1px solid var(--color-border);
+}
+.picked-summary{
+  margin-top:8px;padding:8px 11px;
+  border-radius:9px;
+  background:var(--color-background);
+  border:1px solid var(--color-border);
+  font-size:11.8px;line-height:1.45;
+  color:var(--color-muted-foreground);
+  display:flex;align-items:flex-start;gap:7px;
+}
+.picked-summary.is-warn{
+  background:#FEF3C7;border-color:#F59E0B;border-left:4px solid #D97706;
+  color:#78350F;font-family:var(--font-body);font-weight:600;
+}
 
-.swatch-dot{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid rgba(0,0,0,.3);vertical-align:middle}
-.spatial-cell{border:1px solid var(--line);border-radius:8px;padding:6px 3px;text-align:center;font-size:12px}
-table{width:100%;border-collapse:collapse;font-size:12.3px}
-th,td{padding:6px 5px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
-th{font-size:11.5px;color:var(--muted);text-transform:uppercase}
-details summary{cursor:pointer;font-weight:700;padding:4px 0;font-size:13px}
+.q-banner{
+  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;
+  padding:11px 14px;
+  border:1.5px solid #86EFAC;border-left:4px solid #16A34A;
+  border-radius:var(--radius-md);
+  background:#DCFCE7;color:#14532D;
+  font-size:12.8px;font-weight:700;
+}
+.q-banner.is-danger{
+  background:#FEE2E2;border-color:#FCA5A5;border-left-color:#DC2626;color:#7F1D1D;
+}
+.q-banner-main{display:flex;align-items:flex-start;gap:8px;flex:1 1 200px;min-width:0}
+.qr-banner{
+  display:flex;align-items:flex-start;gap:8px;
+  padding:11px 14px;border-radius:var(--radius-md);
+  background:#DCFCE7;border:1.5px solid #86EFAC;border-left:4px solid #16A34A;
+  color:#14532D;font-size:13px;font-weight:600;
+}
+
+/* ==================== SUBTABS, DETAILS, TABLES & STEPS ==================== */
+.subtabs{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
+  padding:5px;background:var(--color-muted);
+  border:1px solid var(--color-border);border-radius:12px;margin-bottom:14px;
+}
+.subtab-btn{
+  min-height:44px;padding:6px 6px;border:0;border-radius:8px;
+  background:transparent;color:var(--color-heading);
+  font:600 11.8px/1.25 var(--font-body);cursor:pointer;
+  transition:background-color 180ms ease,color 180ms ease;
+}
+@media(min-width:980px){.subtab-btn{min-height:38px;font-size:12.2px}}
+.subtab-btn:hover{background:rgba(30,64,175,.08)}
+.subtab-btn[aria-selected="true"]{
+  background:var(--color-primary);color:#FFFFFF;font-weight:700;
+  box-shadow:var(--shadow-sm);
+}
+
+.fold-box{
+  margin-bottom:12px;
+  background:var(--color-background);
+  padding:10px 12px;border-radius:10px;
+  border:1px solid var(--color-border);
+}
+details summary{
+  cursor:pointer;font-weight:700;padding:2px 0;font-size:13px;
+  color:var(--color-heading);
+}
+.swatch-dot{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid rgba(15,23,42,.35);vertical-align:middle;flex:0 0 12px}
+.spatial-cell{border:1px solid var(--color-border);border-radius:10px;padding:8px 4px;text-align:center;font-size:12px}
+
+.table-wrap{
+  overflow-x:auto;max-height:300px;
+  border:1px solid var(--color-border);border-radius:10px;
+  background:#FFFFFF;
+}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--color-border);text-align:left;vertical-align:middle}
+th{
+  position:sticky;top:0;
+  background:var(--color-muted);
+  font-family:var(--font-heading);
+  font-size:11px;font-weight:700;color:var(--color-heading);text-transform:uppercase;
+  white-space:nowrap;
+}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#F8FAFC}
+
 .steps{margin:0;padding:0;list-style:none;counter-reset:s}
-.steps li{counter-increment:s;position:relative;padding:0 0 12px 38px}
-.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--gold);font-weight:800;font-size:12px}
+.steps li{counter-increment:s;position:relative;padding:0 0 14px 40px;font-size:13.5px;line-height:1.55}
+.steps li:last-child{padding-bottom:0}
+.steps li::before{
+  content:counter(s);
+  position:absolute;left:0;top:1px;width:28px;height:28px;border-radius:8px;
+  display:grid;place-items:center;
+  background:var(--color-primary);color:#FFFFFF;
+  font-family:var(--font-heading);font-weight:700;font-size:12.5px;
+}
+.sci-list{margin:0;padding-left:18px;font-size:13.2px;line-height:1.65;display:flex;flex-direction:column;gap:8px}
 .hidden{display:none!important}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{
+    animation-duration:0.01ms!important;
+    animation-iteration-count:1!important;
+    transition-duration:0.01ms!important;
+    scroll-behavior:auto!important;
+  }
+}
   </style>
 </head>
 <body>
+<!-- Unified Inline SVG Icon Sprite (24x24 Outline, stroke-width 1.95) -->
+<svg class="svg-sprite" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="ico-prism" viewBox="0 0 24 24"><path d="M12 3l8 14.5H4L12 3z"/><path d="M12 3v14.5"/><path d="M8.5 14h7"/></symbol>
+    <symbol id="ico-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></symbol>
+    <symbol id="ico-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></symbol>
+    <symbol id="ico-leaf" viewBox="0 0 24 24"><path d="M11 20A7 7 0 014 13C4 7 11 4 20 4c0 9-3 16-9 16z"/><path d="M4 20l7-7"/></symbol>
+    <symbol id="ico-droplet" viewBox="0 0 24 24"><path d="M12 2.7l5.7 6.8a7.4 7.4 0 11-11.4 0L12 2.7z"/></symbol>
+    <symbol id="ico-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13.5" r="3.5"/></symbol>
+    <symbol id="ico-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18h1.5a2.5 2.5 0 002.5-2.5c0-.7-.3-1.3-.7-1.8-.4-.5-.2-1.2.4-1.2H18a4 4 0 004-4C22 6.8 17.5 3 12 3z"/><circle cx="7.5" cy="10.5" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="14.5" cy="7.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/></symbol>
+    <symbol id="ico-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></symbol>
+    <symbol id="ico-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+    <symbol id="ico-sliders" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.2"/><circle cx="15" cy="17" r="2.2"/></symbol>
+    <symbol id="ico-crosshair" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.5"/></symbol>
+    <symbol id="ico-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></symbol>
+    <symbol id="ico-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 103-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+    <symbol id="ico-check" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></symbol>
+    <symbol id="ico-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.8-5.2"/></symbol>
+    <symbol id="ico-alert" viewBox="0 0 24 24"><path d="M10.3 3.6L2.2 18a2 2 0 001.7 3h16.2a2 2 0 001.7-3L13.7 3.6a2 2 0 00-3.4 0z"/><path d="M12 9v4.5"/><circle cx="12" cy="17" r=".8"/></symbol>
+    <symbol id="ico-shield-alert" viewBox="0 0 24 24"><path d="M12 2.5L4.5 5.8v5.5c0 5.1 3.2 9.2 7.5 10.7 4.3-1.5 7.5-5.6 7.5-10.7V5.8L12 2.5z"/><path d="M12 8.2v4.6"/><circle cx="12" cy="16.2" r=".8"/></symbol>
+    <symbol id="ico-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4.5"/><circle cx="12" cy="8.2" r=".7"/></symbol>
+    <symbol id="ico-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7.5 11.5L12 16l4.5-4.5"/><path d="M4 20h16"/></symbol>
+    <symbol id="ico-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></symbol>
+    <symbol id="ico-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.8 10.6c.7.6 1.1 1.4 1.3 2.4h5c.2-1 .6-1.8 1.3-2.4A6 6 0 0012 3z"/></symbol>
+    <symbol id="ico-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 119.5 4a6.8 6.8 0 0010.5 10.5z"/></symbol>
+    <symbol id="ico-layers" viewBox="0 0 24 24"><path d="M12 3L3 8l9 5 9-5-9-5z"/><path d="M3 13l9 5 9-5"/><path d="M3 17.5l9 5 9-5"/></symbol>
+    <symbol id="ico-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3M14 20h7M20 19v2"/></symbol>
+    <symbol id="ico-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13"/></symbol>
+  </defs>
+</svg>
+
 <div class="wrap">
   <aside class="side">
     <div class="brand">
-      <div class="brand-title">
-        <strong>pH Colorimetry Studio</strong>
-        <span id="brandSub">Đa chỉ thị pH 1–14 • CIEDE2000</span>
+      <div class="brand-id">
+        <div class="brand-mark" aria-hidden="true">
+          <svg class="ico"><use href="#ico-prism"/></svg>
+        </div>
+        <div class="brand-title">
+          <strong>pH Colorimetry Studio</strong>
+          <span id="brandSub">Đa chỉ thị pH 1–14 • CIEDE2000</span>
+        </div>
       </div>
-      <span id="mobileLotChip" class="badge badge-gold mono" style="font-size:11px;">P9-4H</span>
+      <span id="mobileLotChip" class="badge lot-chip mono">P9-4H</span>
     </div>
 
     <div class="sec-lbl">1. Chế độ đánh giá</div>
     <div class="mode-bar" role="group" aria-label="Chọn chế độ đánh giá">
-      <button class="mode-btn" type="button" data-mode="universal" aria-pressed="true"><span>⚡ Chế độ Tổng</span></button>
-      <button class="mode-btn" type="button" data-mode="wound" aria-pressed="false"><span>🩹 Y sinh • Vết thương</span></button>
-      <button class="mode-btn" type="button" data-mode="food" aria-pressed="false"><span>🥩 Thực phẩm • Độ tươi</span></button>
-      <button class="mode-btn" type="button" data-mode="water" aria-pressed="false"><span>💧 Nước &amp; Nông nghiệp</span></button>
+      <button class="mode-btn" type="button" data-mode="universal" aria-pressed="true">
+        <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-bolt"/></svg>
+        <span>Chế độ Tổng</span>
+      </button>
+      <button class="mode-btn" type="button" data-mode="wound" aria-pressed="false">
+        <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-pulse"/></svg>
+        <span>Y sinh • Vết thương</span>
+      </button>
+      <button class="mode-btn" type="button" data-mode="food" aria-pressed="false">
+        <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-leaf"/></svg>
+        <span>Thực phẩm • Độ tươi</span>
+      </button>
+      <button class="mode-btn" type="button" data-mode="water" aria-pressed="false">
+        <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-droplet"/></svg>
+        <span>Nước &amp; Nông nghiệp</span>
+      </button>
     </div>
 
     <div class="sec-lbl">2. Chức năng chính</div>
     <nav aria-label="Menu chức năng">
       <button id="btnTabMeasure" class="nav-btn" type="button" data-panel="panelMeasure" aria-current="page">
-        <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 100 7 3.5 3.5 0 000-7z"/></svg>
+        <svg class="ico" aria-hidden="true"><use href="#ico-camera"/></svg>
         <span>Đo mẫu</span>
       </button>
       <button id="btnTabStudio" class="nav-btn" type="button" data-panel="panelStudio">
-        <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18h1.5a2.5 2.5 0 002.5-2.5c0-.7-.3-1.3-.7-1.8-.4-.5-.2-1.2.4-1.2H18a4 4 0 004-4C22 6.8 17.5 3 12 3z"/><circle cx="7.5" cy="10.5" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="14.5" cy="7.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/></svg>
+        <svg class="ico" aria-hidden="true"><use href="#ico-palette"/></svg>
         <span>Chỉ thị &amp; QR</span>
       </button>
       <button id="btnTabSim" class="nav-btn" type="button" data-panel="panelSim">
-        <svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2M12 9a3 3 0 100 6 3 3 0 000-6z"/></svg>
-        <span>Thử nguồn sáng</span>
+        <svg class="ico" aria-hidden="true"><use href="#ico-sun"/></svg>
+        <span>Thử sáng</span>
       </button>
       <button id="btnTabDocs" class="nav-btn" type="button" data-panel="panelDocs">
-        <svg viewBox="0 0 24 24"><path d="M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18z"/></svg>
+        <svg class="ico" aria-hidden="true"><use href="#ico-clock"/></svg>
         <span>Lịch sử &amp; HD</span>
       </button>
     </nav>
 
     <div class="org">
-      Nền tảng Đo màu pH Q1<br/>
+      <strong>Nền tảng Đo màu pH Q1</strong>
       THS2026-34 • ĐH Cần Thơ<br/>
       CIEDE2000 • Root-Poly • SVCM
     </div>
@@ -177,86 +788,130 @@ details summary{cursor:pointer;font-weight:700;padding:4px 0;font-size:13px}
 
   <main>
     <header class="top-status">
-      <div style="min-width:0;flex:1 1 240px;">
-        <div class="row" style="justify-content:flex-start;gap:8px;margin-bottom:3px;">
+      <div class="top-status-main">
+        <div class="row" style="justify-content:flex-start;gap:8px;">
           <h1 id="pageTitle">Đo mẫu pH</h1>
-          <span id="modePill" class="badge badge-gold">⚡ Chế độ Tổng</span>
+          <span id="modePill" class="badge badge-gold">
+            <svg class="ico ico-xs" aria-hidden="true"><use id="modePillIco" href="#ico-bolt"/></svg>
+            <span id="modePillTxt">Chế độ Tổng</span>
+          </span>
         </div>
-        <div class="muted" id="activeIndicatorMeta">Chỉ thị: <b>Curcumin (Màng PVA/COS 4h)</b> • Dải pH 4,5–9,0</div>
+        <div class="ind-meta" id="activeIndicatorMeta">Chỉ thị: <b>Curcumin (Màng PVA/COS 4h)</b> • Dải pH 4,5–9,0</div>
         <p class="note" id="modeDisclaimer">Chế độ Tổng (Lab Mode): Xuất định lượng pH, % khớp đường chuẩn và thông số màu cho mọi chỉ thị.</p>
       </div>
-      <div class="row" style="gap:6px;">
+      <div class="top-status-actions">
         <span id="qrStatusBadge" class="badge badge-green mono">OK • Lô P9-4H • HSD 2026-12</span>
-        <button id="btnQuickSwitchInd" class="btn btn-sm btn-gold" type="button">Đổi chỉ thị nhanh</button>
+        <button id="btnQuickSwitchInd" class="btn btn-sm btn-gold" type="button">
+          <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-sliders"/></svg>
+          <span>Đổi chỉ thị</span>
+        </button>
       </div>
     </header>
 
     <!-- ==================== TAB 1: MEASURE FROM CAMERA / PHOTO ==================== -->
     <section id="panelMeasure" class="grid-2">
-      <div id="qrAutoBanner" class="qr-banner hidden" style="grid-column:1/-1;"></div>
+      <div id="qrAutoBanner" class="qr-banner hidden" style="grid-column:1/-1;" role="status" aria-live="polite">
+        <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-check-circle"/></svg>
+        <span id="qrAutoBannerTxt"></span>
+      </div>
 
       <div class="card">
-        <div class="row" style="margin-bottom:10px;">
+        <div class="row" style="margin-bottom:12px;">
           <h2 style="margin:0;">1. Chụp hoặc tải ảnh mẫu</h2>
           <label class="file-label">
-            📷 Chụp / Chọn ảnh
+            <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-camera"/></svg>
+            <span>Chụp / Chọn ảnh</span>
             <input id="photoInput" type="file" accept="image/*" capture="environment" class="sr-file" />
           </label>
         </div>
 
-        <div class="grid-sub" style="margin-bottom:8px;">
-          <button data-pick="white" class="btn pick-btn" type="button">1. Chấm Ô Trắng</button>
-          <button data-pick="gray" class="btn pick-btn" type="button">2. Ô Xám 50% (chỉ khi có thẻ)</button>
-          <button data-pick="black" class="btn pick-btn" type="button">3. Ô Đen 20% (tùy chọn)</button>
-          <button data-pick="film" class="btn btn-primary pick-btn" type="button">4. Chấm Tâm Mẫu ★</button>
+        <div class="grid-sub" style="margin-bottom:10px;">
+          <button data-pick="white" class="btn pick-btn" type="button">
+            <span class="pick-dot pick-dot-w" aria-hidden="true"></span>
+            <span class="pick-lbl">1. Chấm Ô Trắng</span>
+            <span class="pick-state" aria-hidden="true"></span>
+          </button>
+          <button data-pick="gray" class="btn pick-btn" type="button">
+            <span class="pick-dot pick-dot-g" aria-hidden="true"></span>
+            <span class="pick-lbl">2. Ô Xám 50% (chỉ khi có thẻ)</span>
+            <span class="pick-state" aria-hidden="true"></span>
+          </button>
+          <button data-pick="black" class="btn pick-btn" type="button">
+            <span class="pick-dot pick-dot-k" aria-hidden="true"></span>
+            <span class="pick-lbl">3. Ô Đen 20% (tùy chọn)</span>
+            <span class="pick-state" aria-hidden="true"></span>
+          </button>
+          <button data-pick="film" class="btn btn-primary pick-btn" type="button">
+            <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-crosshair"/></svg>
+            <span class="pick-lbl">4. Chấm Tâm Mẫu</span>
+            <span class="pick-state" aria-hidden="true"></span>
+          </button>
         </div>
 
-        <details style="margin-bottom:10px;background:var(--soft);padding:6px 10px;border-radius:10px;border:1px solid var(--line);">
+        <details class="fold-box">
           <summary>Nâng cấp Root-Polynomial 3×6 (Chấm 4 ô màu Gamut trên thẻ)</summary>
-          <div class="muted" style="margin:4px 0 8px;">Khử sai lệch phần cứng giữa các hãng ĐT (iPhone/Samsung/Oppo) theo Wang (<i>Adv. Sci.</i> 2026). Chấm tối thiểu 4 điểm bất kỳ gồm Trắng/Xám/Đen + ô màu Gamut dưới đây:</div>
+          <div class="muted" style="margin:6px 0 10px;">Khử sai lệch phần cứng giữa các hãng ĐT (iPhone/Samsung/Oppo) theo Wang (<i>Adv. Sci.</i> 2026). Chấm tối thiểu 4 điểm bất kỳ gồm Trắng/Xám/Đen + ô màu Gamut dưới đây:</div>
           <div id="gamutPickBtns" class="grid-4"></div>
         </details>
 
         <div class="photo-box">
           <canvas id="photoCanvas" width="560" height="390"></canvas>
           <div id="photoPlaceholder" class="photo-empty">
-            <strong style="font-size:15px;margin-bottom:4px;">Chưa có ảnh mẫu</strong>
+            <div class="photo-empty-ico" aria-hidden="true">
+              <svg class="ico ico-lg"><use href="#ico-camera"/></svg>
+            </div>
+            <strong style="font-size:15px;color:var(--color-heading);">Chưa có ảnh mẫu</strong>
             <div class="muted">Bấm <b>Chụp / Chọn ảnh</b> ở góc trên. Nếu dùng Thẻ in QR của hệ thống, chấm lần lượt Trắng → Xám/Đen → (các ô Gamut nếu cần) → Tâm mẫu để khử ám đèn &amp; sai khác camera.</div>
           </div>
         </div>
 
-        <div class="row" style="margin-top:10px;gap:6px;">
+        <div class="row" style="margin-top:12px;gap:8px;">
           <span id="calEngineBadge" class="badge">Động cơ: Chuẩn D65 (chưa chấm ô chuẩn)</span>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button id="btnUndoPhotoPick" class="btn btn-sm btn-gold" type="button" disabled>↩ Hoàn tác</button>
-            <button id="btnResetPhotoCal" class="btn btn-sm" type="button">↺ Chấm lại từ đầu</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="btnUndoPhotoPick" class="btn btn-sm btn-gold" type="button" disabled><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-undo"/></svg><span class="btn-lbl">Hoàn tác</span></button>
+            <button id="btnResetPhotoCal" class="btn btn-sm" type="button"><svg class="ico ico-sm" aria-hidden="true"><use href="#ico-reset"/></svg><span>Chấm lại từ đầu</span></button>
           </div>
         </div>
-        <div class="muted mono" id="pickedSummary" style="margin-top:6px;font-size:11.5px;">
+        <div class="picked-summary mono" id="pickedSummary" role="status" aria-live="polite">
           Trắng: — | Xám: — | Đen: — | Ô Gamut: 0/4 | Mẫu: —
         </div>
       </div>
 
-      <div class="stack">
-        <div id="measHeroCard" class="result" data-tier="lab">
-          <div class="row" style="align-items:flex-start;">
-            <div>
-              <div class="muted" style="color:rgba(255,255,255,.85);font-size:12.5px;font-weight:700;">KẾT QUẢ ĐỊNH LƯỢNG</div>
-              <div id="measPhOut" class="hero mono">—</div>
+      <div class="stack sticky-col">
+        <div id="measHeroCard" class="result" data-tier="lab" role="region" aria-label="Kết quả định lượng pH và cảnh báo">
+          <div class="result-top">
+            <div class="result-reading">
+              <div class="result-kicker">
+                <svg class="ico ico-xs" aria-hidden="true"><use href="#ico-prism"/></svg>
+                <span>KẾT QUẢ ĐỊNH LƯỢNG</span>
+              </div>
+              <div class="hero-row">
+                <div id="measPhOut" class="hero mono">—</div>
+                <span id="measSampleChip" class="sample-chip hidden" aria-hidden="true"></span>
+              </div>
             </div>
-            <div style="text-align:right;">
-              <span id="measTierBadge" class="badge">Chờ chấm mẫu</span>
-              <div id="measMatchOut" class="mono" style="margin-top:6px;font-size:12.5px;font-weight:700;">Khớp chuẩn: —</div>
+            <div class="result-meta">
+              <div class="tier-pill-wrap" role="status" aria-live="polite" aria-atomic="true">
+                <span class="tier-ico" aria-hidden="true"><svg class="ico ico-xs"><use id="measTierIcoUse" href="#ico-info"/></svg></span>
+                <span id="measTierBadge" class="badge">Chờ chấm mẫu</span>
+              </div>
+              <div id="measMatchOut" class="mono result-match">Khớp chuẩn: —</div>
             </div>
           </div>
-          <div id="measTierTitle" style="font-size:17.5px;font-weight:800;margin-top:4px;">Chạm vào tâm vùng đổi màu trên ảnh</div>
-          <div id="measTierAdvice" style="font-size:13px;opacity:.92;margin-top:3px;">Thuật toán tự trích vùng ROI 25×25 px, loại bỏ pixel chói lóa (L* &gt; 92), tỉa 15% nhiễu biên và chiếu lên đường cong 3D CIEDE2000.</div>
+
+          <div class="result-callout" role="status" aria-live="polite">
+            <span class="callout-ico" aria-hidden="true"><svg class="ico"><use id="measCalloutIcoUse" href="#ico-info"/></svg></span>
+            <div class="callout-body">
+              <div id="measTierTitle" class="callout-title">Chạm vào tâm vùng đổi màu trên ảnh</div>
+              <div id="measTierAdvice" class="callout-advice">Thuật toán tự trích vùng ROI 25×25 px, loại bỏ pixel chói lóa (L* &gt; 92), tỉa 15% nhiễu biên và chiếu lên đường cong 3D CIEDE2000.</div>
+            </div>
+          </div>
 
           <div class="gauge">
             <div class="strip"></div>
             <i id="measPin" class="pin" style="left:50%;display:none;"></i>
           </div>
-          <div class="ticks" style="color:#fff;"><span id="measMinTick">4,5</span><span id="measMidTick">7,0</span><span id="measMaxTick">9,0</span></div>
+          <div class="ticks ticks-light"><span id="measMinTick">4,5</span><span id="measMidTick">7,0</span><span id="measMaxTick">9,0</span></div>
           <div id="measSegs" class="segs">
             <span data-seg="normal">Mức 1</span>
             <span data-seg="warn">Mức 2</span>
@@ -269,7 +924,7 @@ details summary{cursor:pointer;font-weight:700;padding:4px 0;font-size:13px}
           <div class="grid-sub">
             <div class="stat-box">
               <div class="muted">CIELAB sau hiệu chuẩn</div>
-              <div id="measLabOut" class="mono" style="font-weight:800;margin-top:2px;">L* — | a* — | b* —</div>
+              <div id="measLabOut" class="mono stat-val">L* — | a* — | b* —</div>
             </div>
             <div class="stat-box">
               <div class="muted">Độ lệch màu ΔE₀₀ vs pH nền</div>
@@ -277,11 +932,11 @@ details summary{cursor:pointer;font-weight:700;padding:4px 0;font-size:13px}
             </div>
             <div class="stat-box">
               <div class="muted">Chroma C* / Hue h° / sRGB</div>
-              <div id="measChromaOut" class="mono" style="font-weight:700;margin-top:2px;">—</div>
+              <div id="measChromaOut" class="mono stat-val">—</div>
             </div>
             <div class="stat-box">
               <div class="muted">Độ nhạy dải đo &amp; Quality Gate</div>
-              <div id="measQualOut" class="mono" style="font-weight:700;margin-top:2px;">—</div>
+              <div id="measQualOut" class="mono stat-val">—</div>
             </div>
           </div>
         </div>
@@ -293,7 +948,7 @@ details summary{cursor:pointer;font-weight:700;padding:4px 0;font-size:13px}
       <div class="grid-2">
         <!-- LEFT: 3 QUICK-APPLY METHODS -->
         <div class="card">
-          <div class="row" style="margin-bottom:8px;">
+          <div class="row" style="margin-bottom:10px;">
             <h2 style="margin:0;">Nạp nhanh Chỉ thị (Chế độ Tổng)</h2>
             <span class="badge badge-gold">Mọi chỉ thị pH 1–14</span>
           </div>
@@ -305,16 +960,16 @@ details summary{cursor:pointer;font-weight:700;padding:4px 0;font-size:13px}
           </div>
 
           <!-- SUBTAB 1: LIBRARY + 2-POINT AFFINE ANCHOR -->
-          <div id="subLib" class="stack" style="gap:10px;">
+          <div id="subLib" class="stack" style="gap:12px;">
             <div>
               <label class="lbl" for="libSelect">Chọn chất chỉ thị mẫu có sẵn:</label>
               <select id="libSelect"></select>
-              <div id="libDesc" class="muted" style="margin-top:4px;"></div>
+              <div id="libDesc" class="muted" style="margin-top:6px;"></div>
             </div>
 
-            <details style="background:var(--soft);padding:8px 10px;border-radius:10px;border:1px solid var(--line);">
+            <details class="fold-box" style="margin-bottom:0;">
               <summary>Hiệu chỉnh nhanh theo 2 điểm Axit – Kiềm thực tế (tùy chọn)</summary>
-              <div class="muted" style="margin:4px 0 8px;">Khi thay nồng độ thuốc thử hoặc đổi nền polymer (PVA, Alginate, Giấy lọc), nhập màu RGB (ví dụ <code>150,130,75</code>) tại cực Axit và cực Kiềm để co giãn dải màu:</div>
+              <div class="muted" style="margin:6px 0 10px;">Khi thay nồng độ thuốc thử hoặc đổi nền polymer (PVA, Alginate, Giấy lọc), nhập màu RGB (ví dụ <code>150,130,75</code>) tại cực Axit và cực Kiềm để co giãn dải màu:</div>
               <div class="grid-sub">
                 <div>
                   <label class="lbl" for="anchorAcidRgb">RGB cực Axit (để trống = chuẩn)</label>
@@ -325,28 +980,32 @@ details summary{cursor:pointer;font-weight:700;padding:4px 0;font-size:13px}
                   <input id="anchorAlkRgb" type="text" placeholder="vd: 122, 80, 68" />
                 </div>
               </div>
-              <button id="btnApplyAffine" class="btn btn-sm" type="button" style="margin-top:8px;width:100%;">Áp dụng co giãn 2 điểm</button>
+              <button id="btnApplyAffine" class="btn btn-sm" type="button" style="margin-top:10px;width:100%;">Áp dụng co giãn 2 điểm</button>
             </details>
 
-            <button id="btnLoadLib" class="btn btn-gold" type="button">⚡ Kích hoạt Chỉ thị này</button>
+            <button id="btnLoadLib" class="btn btn-gold" type="button">
+              <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-check-circle"/></svg>
+              <span>Kích hoạt Chỉ thị này</span>
+            </button>
           </div>
 
           <!-- SUBTAB 2: PHOTO-TO-CURVE -->
-          <div id="subPhoto" class="stack hidden" style="gap:10px;">
+          <div id="subPhoto" class="stack hidden" style="gap:12px;">
             <div class="muted">Đặt dãy mẫu đã nhỏ đệm pH biết trước lên giấy trắng → chụp <b>1 ảnh duy nhất</b> → gõ mốc pH và chấm lần lượt từng điểm (tối thiểu 3 điểm).</div>
-            <div class="row" style="gap:6px;">
-              <label class="file-label btn-sm" style="flex:1;">
-                📷 Tải ảnh dãy đệm chuẩn
+            <div class="row" style="gap:8px;">
+              <label class="file-label btn-sm" style="flex:1 1 160px;">
+                <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-camera"/></svg>
+                <span>Tải ảnh dãy đệm chuẩn</span>
                 <input id="calImgInput" type="file" accept="image/*" class="sr-file" />
               </label>
-              <button id="btnCalPickWhite" class="btn btn-sm" type="button">Chấm giấy trắng (tùy chọn)</button>
+              <button id="btnCalPickWhite" class="btn btn-sm" type="button" style="flex:1 1 150px;">Chấm giấy trắng (tùy chọn)</button>
             </div>
-            <div class="row" style="gap:8px;align-items:flex-end;">
-              <div style="flex:1;min-width:110px;">
+            <div class="grid-sub">
+              <div>
                 <label class="lbl" for="calPointPh">Mốc pH sắp chấm:</label>
                 <input id="calPointPh" type="number" step="0.1" value="5.0" />
               </div>
-              <div style="flex:1;min-width:110px;">
+              <div>
                 <label class="lbl" for="calCustomName">Tên chỉ thị mới:</label>
                 <input id="calCustomName" type="text" value="Chỉ thị tự chuẩn Lab" />
               </div>
@@ -357,30 +1016,39 @@ details summary{cursor:pointer;font-weight:700;padding:4px 0;font-size:13px}
                 <div class="muted">Tải ảnh dãy đệm pH để bắt đầu chấm đường chuẩn</div>
               </div>
             </div>
-            <div class="row" style="gap:6px;">
+            <div class="row" style="gap:8px;">
               <span id="calWhiteStatus" class="badge">Trắng: Mặc định</span>
-              <div style="display:flex;gap:6px;">
-                <button id="btnUndoCalPt" class="btn btn-sm" type="button">Hoàn tác 1 điểm</button>
-                <button id="btnClearCalPt" class="btn btn-sm" type="button">Xóa hết</button>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button id="btnUndoCalPt" class="btn btn-sm" type="button">
+                  <svg class="ico ico-xs" aria-hidden="true"><use href="#ico-undo"/></svg>
+                  <span>Hoàn tác 1 điểm</span>
+                </button>
+                <button id="btnClearCalPt" class="btn btn-sm" type="button">
+                  <svg class="ico ico-xs" aria-hidden="true"><use href="#ico-trash"/></svg>
+                  <span>Xóa hết</span>
+                </button>
               </div>
             </div>
-            <div style="max-height:140px;overflow:auto;">
+            <div class="table-wrap" style="max-height:160px;">
               <table>
                 <thead><tr><th>pH</th><th>Màu</th><th>L*</th><th>a*</th><th>b*</th></tr></thead>
                 <tbody id="calPtsBody"></tbody>
               </table>
             </div>
-            <button id="btnApplyPhotoCurve" class="btn btn-gold" type="button">⚡ Dựng &amp; Áp dụng Đường chuẩn từ Ảnh</button>
+            <button id="btnApplyPhotoCurve" class="btn btn-gold" type="button">
+              <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-check-circle"/></svg>
+              <span>Dựng &amp; Áp dụng Đường chuẩn từ Ảnh</span>
+            </button>
           </div>
 
           <!-- SUBTAB 3: QUICK PASTE EXCEL / CSV -->
-          <div id="subPaste" class="stack hidden" style="gap:10px;">
-            <div class="row" style="gap:8px;">
-              <div style="flex:1;min-width:140px;">
+          <div id="subPaste" class="stack hidden" style="gap:12px;">
+            <div class="grid-sub">
+              <div>
                 <label class="lbl" for="pasteName">Tên chỉ thị / Đề tài:</label>
                 <input id="pasteName" type="text" value="Chỉ thị Lab tùy chỉnh" />
               </div>
-              <div style="width:155px;">
+              <div>
                 <label class="lbl" for="pasteFmt">Định dạng cột:</label>
                 <select id="pasteFmt">
                   <option value="lab">pH, L*, a*, b*</option>
@@ -393,24 +1061,27 @@ details summary{cursor:pointer;font-weight:700;padding:4px 0;font-size:13px}
               <textarea id="pasteArea" rows="7" spellcheck="false"></textarea>
             </div>
             <div id="pasteStatus" class="muted">Hỗ trợ dấu phẩy thập phân (khi ngăn cách bằng Tab / chấm phẩy) hoặc dấu chấm.</div>
-            <button id="btnApplyPaste" class="btn btn-gold" type="button">⚡ Kiểm tra &amp; Áp dụng Bảng màu</button>
+            <button id="btnApplyPaste" class="btn btn-gold" type="button">
+              <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-check-circle"/></svg>
+              <span>Kiểm tra &amp; Áp dụng Bảng màu</span>
+            </button>
           </div>
         </div>
 
         <!-- RIGHT: CURVE DIAGNOSTIC CHART & THRESHOLD RULES -->
         <div class="stack">
           <div class="card">
-            <div class="row" style="margin-bottom:6px;">
+            <div class="row" style="margin-bottom:8px;">
               <h2 style="margin:0;">Quỹ đạo 3D CIELAB &amp; Độ nhạy</h2>
               <span id="curveStatsBadge" class="badge badge-green mono">—</span>
             </div>
-            <canvas id="curveChartCanvas" width="540" height="250" style="background:#f8fafc;border:1px solid var(--line);"></canvas>
-            <div class="muted" style="margin-top:6px;">Trái: Độ nhạy từng vùng pH (ΔE₀₀/pH) — hệ thống tự nhận vùng phẳng kém nhạy. Phải: Quỹ đạo (a*, b*) xử lý chính xác cả chỉ thị đơn điệu lẫn đa sắc vòng tròn.</div>
+            <canvas id="curveChartCanvas" width="540" height="250" style="background:#F8FAFC;border:1px solid var(--color-border);"></canvas>
+            <div class="muted" style="margin-top:8px;">Trái: Độ nhạy từng vùng pH (ΔE₀₀/pH) — hệ thống tự nhận vùng phẳng kém nhạy. Phải: Quỹ đạo (a*, b*) xử lý chính xác cả chỉ thị đơn điệu lẫn đa sắc vòng tròn.</div>
           </div>
 
           <div class="card">
             <h3>Cấu hình Ngưỡng &amp; Lô sản phẩm</h3>
-            <div class="grid-sub" style="margin-bottom:8px;">
+            <div class="grid-sub" style="margin-bottom:10px;">
               <div>
                 <label class="lbl" for="cfgLot">Mã lô (Lot):</label>
                 <input id="cfgLot" type="text" value="P9-4H" />
@@ -420,7 +1091,7 @@ details summary{cursor:pointer;font-weight:700;padding:4px 0;font-size:13px}
                 <input id="cfgExp" type="text" value="2026-12" />
               </div>
             </div>
-            <div id="thresholdInputsRow" class="grid-sub" style="margin-bottom:8px;">
+            <div id="thresholdInputsRow" class="grid-sub" style="margin-bottom:10px;">
               <div>
                 <label class="lbl" id="lblThresh1" for="cfgT1">Ngưỡng Mức 1 → 2:</label>
                 <input id="cfgT1" type="number" step="0.1" value="6.6" />
@@ -430,42 +1101,51 @@ details summary{cursor:pointer;font-weight:700;padding:4px 0;font-size:13px}
                 <input id="cfgT2" type="number" step="0.1" value="7.5" />
               </div>
             </div>
-            <button id="btnSaveMeta" class="btn btn-primary" type="button" style="width:100%;">Cập nhật Ngưỡng &amp; Mã QR</button>
+            <button id="btnSaveMeta" class="btn btn-primary" type="button" style="width:100%;">
+              <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-qr"/></svg>
+              <span>Cập nhật Ngưỡng &amp; Mã QR</span>
+            </button>
           </div>
         </div>
       </div>
 
       <!-- CARD GENERATOR SECTION -->
       <div class="card">
-        <div class="row" style="margin-bottom:10px;">
-          <div>
+        <div class="row" style="margin-bottom:12px;">
+          <div style="min-width:0;flex:1 1 240px;">
             <h2 style="margin:0;">Xuất Thẻ Viền In Màu &amp; Mã QR Tự Động (Gamut-Specific)</h2>
-            <div class="muted">Tự động trích 4 ô màu chuẩn đúng dải màu của chất chỉ thị hiện tại (Wang <i>Adv. Sci.</i> 2026) và nhúng toàn bộ đường cong pH vào mã QR.</div>
+            <div class="muted" style="margin-top:3px;">Tự động trích 4 ô màu chuẩn đúng dải màu của chất chỉ thị hiện tại (Wang <i>Adv. Sci.</i> 2026) và nhúng toàn bộ đường cong pH vào mã QR.</div>
           </div>
           <span id="qrSpecBadge" class="badge badge-gold mono">QR —</span>
         </div>
 
         <div class="grid-2">
           <div>
-            <div class="row" style="gap:6px;margin-bottom:10px;">
+            <div class="row" style="gap:8px;margin-bottom:12px;">
               <label class="lbl" style="margin:0;">Khung mẫu ở tâm:</label>
-              <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <button class="btn btn-sm geom-btn btn-active" type="button" data-geom="square">Vuông (Hydrogel)</button>
                 <button class="btn btn-sm geom-btn" type="button" data-geom="circle">Tròn (μPAD giấy)</button>
                 <button class="btn btn-sm geom-btn" type="button" data-geom="strip">Khe (Que thử)</button>
               </div>
             </div>
-            <div style="margin-bottom:8px;">
+            <div style="margin-bottom:12px;">
               <label class="lbl" for="qrUrlDisplay">Link Web kèm cấu hình được mã hóa vào QR:</label>
-              <input id="qrUrlDisplay" type="text" readonly class="mono" style="font-size:11.5px;background:var(--soft);" />
+              <input id="qrUrlDisplay" type="text" readonly class="mono" style="font-size:11.5px;background:var(--color-background);" />
             </div>
             <div class="row" style="gap:8px;">
-              <button id="btnDownloadCard" class="btn btn-gold" type="button" style="flex:1;">⬇ Tải Thẻ In 300 DPI (PNG)</button>
-              <button id="btnCopyQrUrl" class="btn" type="button">📋 Sao chép Link QR</button>
+              <button id="btnDownloadCard" class="btn btn-gold" type="button" style="flex:1 1 200px;">
+                <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-download"/></svg>
+                <span>Tải Thẻ In 300 DPI (PNG)</span>
+              </button>
+              <button id="btnCopyQrUrl" class="btn" type="button" style="flex:1 1 160px;">
+                <svg class="ico ico-sm" aria-hidden="true"><use id="copyQrIcoUse" href="#ico-copy"/></svg>
+                <span class="btn-lbl">Sao chép Link QR</span>
+              </button>
             </div>
           </div>
           <div style="text-align:center;">
-            <canvas id="cardPreviewCanvas" width="600" height="600" style="max-width:340px;border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.08);"></canvas>
+            <canvas id="cardPreviewCanvas" width="600" height="600" style="max-width:340px;border:1px solid var(--color-border);box-shadow:var(--shadow-md);"></canvas>
           </div>
         </div>
       </div>
@@ -473,55 +1153,87 @@ details summary{cursor:pointer;font-weight:700;padding:4px 0;font-size:13px}
 
     <!-- ==================== TAB 3: LIGHTING SIMULATOR ==================== -->
     <section id="panelSim" class="stack hidden">
-      <div id="simHeroCard" class="result" data-tier="lab">
-        <div class="row" style="align-items:flex-start;">
-          <div>
-            <div class="muted" style="color:rgba(255,255,255,.85);font-size:12.5px;font-weight:700;">KẾT QUẢ HIỆU CHUẨN (Q1 HYBRID)</div>
-            <div id="simHeroPh" class="hero mono">—</div>
+      <div id="simHeroCard" class="result" data-tier="lab" role="region" aria-label="Kết quả mô phỏng hiệu chuẩn ánh sáng">
+        <div class="result-top">
+          <div class="result-reading">
+            <div class="result-kicker">
+              <svg class="ico ico-xs" aria-hidden="true"><use href="#ico-sun"/></svg>
+              <span>KẾT QUẢ HIỆU CHUẨN (Q1 HYBRID)</span>
+            </div>
+            <div class="hero-row">
+              <div id="simHeroPh" class="hero mono">—</div>
+              <span id="simSampleChip" class="sample-chip" aria-hidden="true"></span>
+            </div>
           </div>
-          <div style="text-align:right;">
-            <span id="simTierBadge" class="badge">—</span>
-            <div id="simErrBadge" class="mono" style="margin-top:6px;font-size:12.5px;font-weight:700;">—</div>
+          <div class="result-meta">
+            <div class="tier-pill-wrap" role="status" aria-live="polite" aria-atomic="true">
+              <span class="tier-ico" aria-hidden="true"><svg class="ico ico-xs"><use id="simTierIcoUse" href="#ico-info"/></svg></span>
+              <span id="simTierBadge" class="badge">—</span>
+            </div>
+            <div id="simErrBadge" class="mono result-match">—</div>
           </div>
         </div>
-        <div id="simTierTitle" style="font-size:17.5px;font-weight:800;margin-top:4px;">—</div>
-        <div id="simTierAdvice" style="font-size:13px;opacity:.92;margin-top:3px;">—</div>
+        <div class="result-callout" role="status" aria-live="polite">
+          <span class="callout-ico" aria-hidden="true"><svg class="ico"><use id="simCalloutIcoUse" href="#ico-info"/></svg></span>
+          <div class="callout-body">
+            <div id="simTierTitle" class="callout-title">—</div>
+            <div id="simTierAdvice" class="callout-advice">—</div>
+          </div>
+        </div>
         <div class="gauge"><div class="strip"></div><i id="simPin" class="pin" style="left:50%;"></i></div>
-        <div class="ticks" style="color:#fff;"><span id="simMinTick">4,5</span><span id="simMidTick">7,0</span><span id="simMaxTick">9,0</span></div>
+        <div class="ticks ticks-light"><span id="simMinTick">4,5</span><span id="simMidTick">7,0</span><span id="simMaxTick">9,0</span></div>
       </div>
 
       <div class="grid-2">
         <div class="card">
-          <div class="row" style="margin-bottom:6px;">
+          <div class="row" style="margin-bottom:8px;">
             <h2 style="margin:0;">Thẻ chuẩn dưới nguồn sáng</h2>
-            <span id="simLightLabel" class="muted mono">D65 (6500K)</span>
+            <span id="simLightLabel" class="badge mono">D65 (6500K)</span>
           </div>
-          <div class="row" style="margin-bottom:2px;">
-            <label for="simPhSlider" style="font-weight:750;">pH giả lập của mẫu:</label>
-            <span id="simTruePhOut" class="mono" style="font-size:24px;font-weight:850;">pH 7,4</span>
+          <div class="row" style="margin-bottom:4px;">
+            <label for="simPhSlider" style="font-weight:700;color:var(--color-heading);">pH giả lập của mẫu:</label>
+            <span id="simTruePhOut" class="mono" style="font-size:22px;font-weight:700;color:var(--color-primary);">pH 7,4</span>
           </div>
           <input id="simPhSlider" type="range" min="4.5" max="9.0" step="0.1" value="7.4" />
-          <div class="ticks" style="margin-bottom:10px;"><span id="simSlMin">4,5</span><span>Kéo thử dọc dải pH</span><span id="simSlMax">9,0</span></div>
+          <div class="ticks" style="margin-bottom:12px;"><span id="simSlMin">4,5</span><span>Kéo thử dọc dải pH</span><span id="simSlMax">9,0</span></div>
 
-          <div class="grid-5" style="margin-bottom:10px;">
-            <button class="btn btn-sm btn-active light-btn" type="button" data-light="d65">☀️ Chuẩn D65</button>
-            <button class="btn btn-sm light-btn" type="button" data-light="warm">💡 Đèn 3000K</button>
-            <button class="btn btn-sm light-btn" type="button" data-light="shadow">🌑 Bóng râm</button>
-            <button class="btn btn-sm light-btn" type="button" data-light="gradient">📐 Lệch SVCM</button>
-            <button class="btn btn-sm light-btn" type="button" data-light="glare">⚡ Chói Flash</button>
+          <div class="grid-5" style="margin-bottom:12px;">
+            <button class="btn btn-sm btn-active light-btn" type="button" data-light="d65">
+              <svg class="ico ico-xs" aria-hidden="true"><use href="#ico-sun"/></svg>
+              <span>Chuẩn D65</span>
+            </button>
+            <button class="btn btn-sm light-btn" type="button" data-light="warm">
+              <svg class="ico ico-xs" aria-hidden="true"><use href="#ico-bulb"/></svg>
+              <span>Đèn 3000K</span>
+            </button>
+            <button class="btn btn-sm light-btn" type="button" data-light="shadow">
+              <svg class="ico ico-xs" aria-hidden="true"><use href="#ico-moon"/></svg>
+              <span>Bóng râm</span>
+            </button>
+            <button class="btn btn-sm light-btn" type="button" data-light="gradient">
+              <svg class="ico ico-xs" aria-hidden="true"><use href="#ico-layers"/></svg>
+              <span>Lệch SVCM</span>
+            </button>
+            <button class="btn btn-sm light-btn" type="button" data-light="glare">
+              <svg class="ico ico-xs" aria-hidden="true"><use href="#ico-bolt"/></svg>
+              <span>Chói Flash</span>
+            </button>
           </div>
-          <canvas id="simCanvas" width="460" height="460" style="max-width:420px;border:1px solid var(--line);"></canvas>
+          <canvas id="simCanvas" width="460" height="460" style="max-width:420px;border:1px solid var(--color-border);"></canvas>
         </div>
 
         <div class="stack">
-          <div id="simQualBanner" class="q-banner">
-            <span id="simQualText">—</span>
+          <div id="simQualBanner" class="q-banner" role="status" aria-live="polite">
+            <div class="q-banner-main">
+              <svg class="ico ico-sm" aria-hidden="true"><use id="simQualIcoUse" href="#ico-check-circle"/></svg>
+              <span id="simQualText">—</span>
+            </div>
             <span id="simQualPct" class="mono">—</span>
           </div>
 
           <div class="card">
             <h3>So sánh 3 Thuật toán (Lô hiệu chuẩn)</h3>
-            <div class="stack" style="gap:8px;">
+            <div class="stack" style="gap:10px;">
               <div class="stat-box">
                 <div class="row"><span class="muted">1. Chưa hiệu chuẩn (Raw RGB)</span><strong id="simRawPh" class="mono">—</strong></div>
                 <div class="stat-line"><span class="muted">Sai lệch |ΔpH|:</span><span id="simRawErr" class="mono" style="font-weight:700;">—</span></div>
@@ -532,14 +1244,14 @@ details summary{cursor:pointer;font-weight:700;padding:4px 0;font-size:13px}
               </div>
               <div class="stat-box dark">
                 <div class="row"><span>3. Q1 Hybrid (SVCM + Root-Poly 3×6 + ΔE₀₀)</span><strong id="simQ1Ph" class="mono" style="color:var(--gold);font-size:19px;">—</strong></div>
-                <div class="stat-line"><span>Sai lệch |ΔpH|:</span><span id="simQ1Err" class="mono" style="color:#86efac;font-weight:800;">—</span></div>
+                <div class="stat-line"><span>Sai lệch |ΔpH|:</span><span id="simQ1Err" class="mono" style="color:#86EFAC;font-weight:700;">—</span></div>
                 <div class="stat-line"><span>Độ khớp chuẩn 3D:</span><span id="simQ1Match" class="mono">—</span></div>
               </div>
             </div>
           </div>
 
           <div class="card">
-            <div class="row" style="margin-bottom:6px;">
+            <div class="row" style="margin-bottom:8px;">
               <h3 style="margin:0;">Bản đồ pH 3×3 bề mặt mẫu</h3>
               <span id="simHotspotBadge" class="badge badge-amber mono">—</span>
             </div>
@@ -552,14 +1264,20 @@ details summary{cursor:pointer;font-weight:700;padding:4px 0;font-size:13px}
     <!-- ==================== TAB 4: HISTORY & DOCUMENTATION ==================== -->
     <section id="panelDocs" class="stack hidden">
       <div class="card">
-        <div class="row" style="margin-bottom:10px;">
+        <div class="row" style="margin-bottom:12px;">
           <h2 style="margin:0;">Lịch sử đo &amp; Xuất dữ liệu</h2>
-          <div style="display:flex;gap:6px;">
-            <button id="btnExportCsv" class="btn btn-sm btn-gold" type="button">⬇ Xuất CSV</button>
-            <button id="btnClearLog" class="btn btn-sm" type="button">Xóa lịch sử</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="btnExportCsv" class="btn btn-sm btn-gold" type="button">
+              <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-download"/></svg>
+              <span>Xuất CSV</span>
+            </button>
+            <button id="btnClearLog" class="btn btn-sm" type="button">
+              <svg class="ico ico-sm" aria-hidden="true"><use href="#ico-trash"/></svg>
+              <span>Xóa lịch sử</span>
+            </button>
           </div>
         </div>
-        <div style="overflow-x:auto;max-height:300px;">
+        <div class="table-wrap">
           <table>
             <thead><tr><th>Thời gian</th><th>Chế độ</th><th>Chỉ thị / Lô</th><th>L* a* b*</th><th>pH</th><th>Khớp</th><th>Đánh giá</th></tr></thead>
             <tbody id="logBody"></tbody>
@@ -573,14 +1291,14 @@ details summary{cursor:pointer;font-weight:700;padding:4px 0;font-size:13px}
           <ol class="steps">
             <li><b>Chọn Chế độ &amp; Chỉ thị:</b> Chọn Chế độ ở menu trên. Với chất chỉ thị mới, vào tab <b>Chỉ thị &amp; QR</b> để chấm từ 1 ảnh dãy chuẩn hoặc dán bảng Excel rồi tải Thẻ QR in ra.</li>
             <li><b>Chụp ảnh vuông góc (90°):</b> Đặt mẫu vào cửa sổ tâm thẻ, tránh bóng râm gắt hay chói flash trực diện.</li>
-            <li><b>Chấm hiệu chuẩn ánh sáng:</b> Vào tab <b>Đo mẫu</b> $\rightarrow$ chấm lần lượt <b>Ô Trắng</b>, <b>Ô Xám/Đen</b> (thêm 4 ô Gamut nếu khác hãng ĐT), cuối cùng chấm <b>Tâm mẫu</b>.</li>
+            <li><b>Chấm hiệu chuẩn ánh sáng:</b> Vào tab <b>Đo mẫu</b> → chấm lần lượt <b>Ô Trắng</b>, <b>Ô Xám/Đen</b> (thêm 4 ô Gamut nếu khác hãng ĐT), cuối cùng chấm <b>Tâm mẫu</b>.</li>
             <li><b>Đọc kết quả &amp; theo dõi:</b> Hệ thống báo pH, độ khớp đường chuẩn (% Match) và kết luận tự động, đồng thời lưu vào bảng lịch sử để xuất CSV.</li>
           </ol>
         </div>
 
         <div class="card">
           <h2>Cơ sở Khoa học Q1 (Tích hợp sẵn)</h2>
-          <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.6;">
+          <ul class="sci-list">
             <li><b>Giải mã sRGB &amp; CIEDE2000 (ΔE₀₀):</b> Triển khai chuẩn công thức Sharma (2005) &amp; Yang (<i>ACS Omega</i> 2018), chứng minh tăng độ chính xác pH từ 60% (RGB) / 80% (HSV) lên ~100%.</li>
             <li><b>Ma trận Root-Polynomial 3×6 &amp; Gamut hẹp:</b> Theo Wang et al. (<i>Advanced Science</i> 2026), giải giả nghịch đảo tuyến tính trên các ô màu riêng của chỉ thị giúp giảm sai lệch giữa các dòng điện thoại xuống &lt; 0,21 pH.</li>
             <li><b>Hiệu chỉnh Sáng Loang (SVCM) &amp; Nội suy 3D:</b> Theo Zhang et al. (<i>PLOS ONE</i> 2023), mô hình không gian khử chiếu sáng không đều kết hợp nội suy PCHIP trên quỹ đạo 3D CIELAB xử lý tốt mọi chỉ thị đơn điệu lẫn đa sắc (Anthocyanin).</li>
@@ -596,14 +1314,14 @@ details summary{cursor:pointer;font-weight:700;padding:4px 0;font-size:13px}
 // ======================== 1. PRESETS & MODE DEFINITIONS ========================
 const MODES = {
   universal: {
-    id: "universal", label: "⚡ Chế độ Tổng", title: "Đo mẫu pH (Chế độ Tổng)",
+    id: "universal", icon: "ico-bolt", label: "Chế độ Tổng", title: "Đo mẫu pH (Chế độ Tổng)",
     defaultInd: "curcumin_4h",
     ruleType: "lab",
     disclaimer: "Chế độ Tổng (Lab Mode): Xuất định lượng pH, % khớp đường chuẩn 3D CIELAB và thông số màu cho mọi chất chỉ thị.",
     segLabels: ["Khớp tốt (≥80%)", "Cảnh báo lệch (55–79%)", "Ngoài chuẩn (<55%)"]
   },
   wound: {
-    id: "wound", label: "🩹 Y sinh • Vết thương", title: "Cảm biến pH Vết thương",
+    id: "wound", icon: "ico-pulse", label: "Y sinh • Vết thương", title: "Cảm biến pH Vết thương",
     defaultInd: "curcumin_4h",
     ruleType: "upper", t1: 6.6, t2: 7.5,
     disclaimer: "Chế độ Y sinh (Nghiên cứu THS2026-34): Kết quả chỉ mang tính sàng lọc tham khảo, không thay thế thăm khám y khoa.",
@@ -615,7 +1333,7 @@ const MODES = {
     ]
   },
   food: {
-    id: "food", label: "🥩 Thực phẩm • Độ tươi", title: "Nhãn pH Độ tươi Thực phẩm",
+    id: "food", icon: "ico-leaf", label: "Thực phẩm • Độ tươi", title: "Nhãn pH Độ tươi Thực phẩm",
     defaultInd: "cur_antho",
     ruleType: "upper", t1: 6.4, t2: 7.0,
     disclaimer: "Chế độ Thực phẩm (Smart Packaging): Đánh giá gián tiếp quá trình sinh khí kiềm bay hơi TVB-N / NH₃ (Tan et al., FPSL 2026).",
@@ -627,7 +1345,7 @@ const MODES = {
     ]
   },
   water: {
-    id: "water", label: "💧 Nước & Nông nghiệp", title: "Giám sát pH Nước & Đất",
+    id: "water", icon: "ico-droplet", label: "Nước & Nông nghiệp", title: "Giám sát pH Nước & Đất",
     defaultInd: "btb",
     ruleType: "band", t1: 6.5, t2: 8.5,
     disclaimer: "Chế độ Nước & Nông nghiệp: Kiểm tra cửa sổ pH an toàn 2 đầu cho ao nuôi thủy sản, thủy canh và chiết đất.",
@@ -639,6 +1357,11 @@ const MODES = {
     ]
   }
 };
+const TIER_ICONS = { lab: "ico-info", normal: "ico-check-circle", warn: "ico-alert", danger: "ico-shield-alert" };
+function setUseIcon(id, iconName){
+  const el = document.getElementById(id);
+  if (el) el.setAttribute("href", "#" + iconName);
+}
 
 const INDICATOR_LIBRARY = {
   curcumin_4h: {
@@ -1165,7 +1888,8 @@ function rebuildCurveAndUI(){
 
   // Header & Mode labels
   const m = MODES[state.mode];
-  document.getElementById("modePill").textContent = m.label;
+  document.getElementById("modePillTxt").textContent = m.label;
+  setUseIcon("modePillIco", m.icon || "ico-bolt");
   document.getElementById("modeDisclaimer").textContent = m.disclaimer;
   document.getElementById("activeIndicatorMeta").innerHTML = `Chỉ thị: <b>${state.indicatorName}</b> • Dải pH ${fmtNum(minPH)}–${fmtNum(maxPH)}`;
   document.getElementById("brandSub").textContent = `${state.indicatorName.split("(")[0].trim().slice(0,24)} • pH ${fmtNum(minPH)}–${fmtNum(maxPH)}`;
@@ -1187,7 +1911,9 @@ function rebuildCurveAndUI(){
   const gWrap = document.getElementById("gamutPickBtns");
   gWrap.innerHTML = gamutPts.map((g, i) => {
     const activeCls = photoState.pickMode === `g${i}` ? "btn-primary" : "";
-    return `<button data-pick="g${i}" class="btn btn-sm pick-btn ${activeCls}" type="button"><span class="swatch-dot" style="background:rgb(${g.rgb.join(",")})"></span> ${g.label}</button>`;
+    const doneCls = photoState.gamuts[i] ? "is-done" : "";
+    const stateIco = photoState.gamuts[i] ? '<svg class="ico ico-xs"><use href="#ico-check"/></svg>' : "";
+    return `<button data-pick="g${i}" class="btn btn-sm pick-btn ${activeCls} ${doneCls}" type="button"><span class="swatch-dot" style="background:rgb(${g.rgb.join(",")})"></span><span class="pick-lbl">${g.label}</span><span class="pick-state" aria-hidden="true">${stateIco}</span></button>`;
   }).join("");
   gWrap.querySelectorAll(".pick-btn").forEach(btn => btn.addEventListener("click", () => selectPickMode(btn.dataset.pick)));
 
@@ -1247,7 +1973,7 @@ function drawCurveDiagnostics(){
   // Left Subplot: Sensitivity ΔE00/pH
   const px=42, py=52, pw=W*0.48-48, ph=H-78;
   ctx.fillStyle="#ffffff"; ctx.fillRect(px, py, pw, ph);
-  ctx.strokeStyle="#cbd5e1"; ctx.strokeRect(px, py, pw, ph);
+  ctx.strokeStyle="#dbeafe"; ctx.strokeRect(px, py, pw, ph);
   const yMax = Math.max(8, Math.ceil(maxSens * 1.15));
   ctx.beginPath();
   grid.forEach((pt, idx) => {
@@ -1257,23 +1983,23 @@ function drawCurveDiagnostics(){
     ctx.lineTo(x, y);
   });
   ctx.lineTo(px+pw, py+ph); ctx.closePath();
-  ctx.fillStyle = "rgba(242, 184, 27, 0.35)"; ctx.fill();
+  ctx.fillStyle = "rgba(217, 119, 6, 0.22)"; ctx.fill();
   ctx.beginPath();
   grid.forEach((pt, idx) => {
     const x = px + ((pt.pH - minPH)/Math.max(0.1, maxPH - minPH)) * pw;
     const y = py + ph - (pt.sens / yMax) * ph;
     if (idx===0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
   });
-  ctx.strokeStyle="#0b1526"; ctx.lineWidth=2; ctx.stroke();
-  ctx.fillStyle="#334155"; ctx.font="bold 10.5px sans-serif"; ctx.textAlign="center";
+  ctx.strokeStyle="#1E40AF"; ctx.lineWidth=2; ctx.stroke();
+  ctx.fillStyle="#1E3A8A"; ctx.font="bold 10.5px sans-serif"; ctx.textAlign="center";
   ctx.fillText("Độ nhạy ΔE₀₀ / pH", px+pw/2, py-6);
-  ctx.font="10px monospace"; ctx.fillText(fmtNum(minPH), px, py+ph+14); ctx.fillText(fmtNum(maxPH), px+pw, py+ph+14);
+  ctx.fillStyle="#475569"; ctx.font="10px monospace"; ctx.fillText(fmtNum(minPH), px, py+ph+14); ctx.fillText(fmtNum(maxPH), px+pw, py+ph+14);
   ctx.textAlign="right"; ctx.fillText(yMax, px-4, py+10); ctx.fillText("0", px-4, py+ph);
 
   // Right Subplot: 2D (a*, b*) Trajectory Loop
   const rx=W*0.56, ry=52, rw=W-rx-18, rh=ph;
   ctx.fillStyle="#ffffff"; ctx.fillRect(rx, ry, rw, rh);
-  ctx.strokeStyle="#cbd5e1"; ctx.strokeRect(rx, ry, rw, rh);
+  ctx.strokeStyle="#dbeafe"; ctx.strokeRect(rx, ry, rw, rh);
   let minA=-25, maxA=25, minB=-25, maxB=35;
   grid.forEach(p => { minA=Math.min(minA,p.a-6); maxA=Math.max(maxA,p.a+6); minB=Math.min(minB,p.b-6); maxB=Math.max(maxB,p.b+6); });
   const span = Math.max(maxA - minA, maxB - minB, 30);
@@ -1285,16 +2011,16 @@ function drawCurveDiagnostics(){
   ctx.moveTo(rx, mapY(0)); ctx.lineTo(rx+rw, mapY(0)); ctx.stroke();
   ctx.beginPath();
   grid.forEach((pt, idx) => { const x=mapX(pt.a), y=mapY(pt.b); if(idx===0)ctx.moveTo(x,y); else ctx.lineTo(x,y); });
-  ctx.strokeStyle="#0f2c3a"; ctx.lineWidth=2; ctx.stroke();
+  ctx.strokeStyle="#1E3A8A"; ctx.lineWidth=2; ctx.stroke();
   sorted.forEach((pt) => {
     const x=mapX(pt.a), y=mapY(pt.b);
     ctx.fillStyle=`rgb(${labToRgb(pt.L, pt.a, pt.b).join(",")})`;
     ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI*2); ctx.fill();
-    ctx.strokeStyle="#0b1526"; ctx.lineWidth=1; ctx.stroke();
+    ctx.strokeStyle="#0F172A"; ctx.lineWidth=1; ctx.stroke();
   });
-  ctx.fillStyle="#334155"; ctx.font="bold 10.5px sans-serif"; ctx.textAlign="center";
+  ctx.fillStyle="#1E3A8A"; ctx.font="bold 10.5px sans-serif"; ctx.textAlign="center";
   ctx.fillText("Quỹ đạo (a*, b*)", rx+rw/2, ry-6);
-  ctx.font="10px sans-serif"; ctx.fillText("−a* (Lục) ←  a*  → +a* (Đỏ)", rx+rw/2, ry+rh+14);
+  ctx.fillStyle="#475569"; ctx.font="10px sans-serif"; ctx.fillText("−a* (Lục) ←  a*  → +a* (Đỏ)", rx+rw/2, ry+rh+14);
 }
 
 // Render Standardized Card onto any canvas (used for Preview, High-Res Download, and Sim with lighting)
@@ -1465,12 +2191,13 @@ function runSim(){
   const validRaw = captured.rawPixels.filter(px => rgbToLab(...px).L <= 92 && Math.max(...px) < 250);
   const validFrac = validRaw.length / captured.rawPixels.length;
   const qBanner = document.getElementById("simQualBanner"), qText = document.getElementById("simQualText"), qPct = document.getElementById("simQualPct");
-  if (validFrac < 0.72){
-    qBanner.style.background="#fee2e2"; qBanner.style.borderColor="#dc2626"; qBanner.style.color="#7f1d1d";
+  const isGlareFail = validFrac < 0.72;
+  qBanner.classList.toggle("is-danger", isGlareFail);
+  setUseIcon("simQualIcoUse", isGlareFail ? "ico-shield-alert" : "ico-check-circle");
+  if (isGlareFail){
     qText.textContent = "TỪ CHỐI ĐO (QUALITY GATE): Chói đèn lóa vượt ngưỡng (> 28% vùng mẫu). Tắt flash hoặc nghiêng góc 15°!";
     qPct.textContent = `Sạch: ${(validFrac*100).toFixed(0)}%`;
   } else {
-    qBanner.style.background="#dcfce7"; qBanner.style.borderColor="#16a34a"; qBanner.style.color="#14532d";
     qText.textContent = "ĐẠT CHẤT LƯỢNG: Tự lọc 15% điểm lóa biên thành công.";
     qPct.textContent = `Sạch: ${(validFrac*100).toFixed(0)}%`;
   }
@@ -1507,9 +2234,14 @@ function runSim(){
   // Hero Sim Card
   const dec = evaluateDecision(predQ1);
   const hc = document.getElementById("simHeroCard");
-  hc.setAttribute("data-tier", dec.tier);
-  document.getElementById("simHeroPh").textContent = validFrac < 0.72 ? "CHÓI LÓA!" : predQ1.pHText;
-  document.getElementById("simTierBadge").textContent = dec.badge;
+  const simTier = isGlareFail ? "danger" : dec.tier;
+  hc.setAttribute("data-tier", simTier);
+  setUseIcon("simTierIcoUse", TIER_ICONS[simTier] || "ico-info");
+  setUseIcon("simCalloutIcoUse", TIER_ICONS[simTier] || "ico-info");
+  const simChip = document.getElementById("simSampleChip");
+  if (simChip) simChip.style.background = `rgb(${sampleRgbQ1.join(",")})`;
+  document.getElementById("simHeroPh").textContent = isGlareFail ? "CHÓI LÓA!" : predQ1.pHText;
+  document.getElementById("simTierBadge").textContent = isGlareFail ? "TỪ CHỐI ĐO (CHÓI LÓA)" : dec.badge;
   document.getElementById("simErrBadge").textContent = `Sai lệch ${errTxt(predQ1)} • Khớp ${predQ1.matchPct}%${predQ1.flatNote ? " • " + predQ1.flatNote : ""}`;
   document.getElementById("simTierTitle").textContent = dec.title;
   document.getElementById("simTierAdvice").textContent = dec.advice;
@@ -1546,6 +2278,10 @@ function clonePhotoSnapshot(logged=false){
 }
 function resetMeasResultCard(){
   document.getElementById("measHeroCard").setAttribute("data-tier", "lab");
+  setUseIcon("measTierIcoUse", "ico-info");
+  setUseIcon("measCalloutIcoUse", "ico-info");
+  const chip = document.getElementById("measSampleChip");
+  if (chip) chip.classList.add("hidden");
   document.getElementById("measPhOut").textContent = "—";
   document.getElementById("measTierBadge").textContent = "Chờ chấm mẫu";
   document.getElementById("measMatchOut").textContent = "Khớp chuẩn: —";
@@ -1561,7 +2297,9 @@ function updatePhotoUiState(){
   const nH = photoState.history.length;
   const undoBtn = document.getElementById("btnUndoPhotoPick");
   undoBtn.disabled = nH === 0;
-  undoBtn.textContent = nH ? `↩ Hoàn tác (${nH})` : "↩ Hoàn tác";
+  const undoLbl = undoBtn.querySelector(".btn-lbl");
+  if (undoLbl) undoLbl.textContent = nH ? `Hoàn tác (${nH})` : "Hoàn tác";
+  else undoBtn.textContent = nH ? `Hoàn tác (${nH})` : "Hoàn tác";
 
   const gCnt = photoState.gamuts.filter(Boolean).length;
   const hasValidGray = !!(photoState.gray && !photoState.grayWarn);
@@ -1569,26 +2307,37 @@ function updatePhotoUiState(){
   const calLabel = cnt >= 4 ? `Root-Polynomial 3×6 (${cnt} điểm)` : (cnt >= 1 ? `Cân bằng sáng (${cnt} điểm)` : "Chuẩn D65 (chưa chấm ô chuẩn)");
   document.getElementById("calEngineBadge").textContent = `Động cơ: ${calLabel}`;
 
-  const lblMap = {
-    white: photoState.white ? "1. Ô Trắng ✓" : "1. Chấm Ô Trắng",
-    gray:  photoState.gray  ? (photoState.grayWarn ? "2. Ô Xám ⚠" : "2. Ô Xám 50% ✓") : "2. Ô Xám 50% (chỉ khi có thẻ)",
-    black: photoState.black ? "3. Ô Đen 20% ✓" : "3. Ô Đen 20% (tùy chọn)",
-    film:  photoState.film  ? "4. Tâm Mẫu ★ ✓" : "4. Chấm Tâm Mẫu ★"
+  const stateMap = {
+    white: { lbl: photoState.white ? "1. Ô Trắng" : "1. Chấm Ô Trắng", done: !!photoState.white, warn: false },
+    gray:  { lbl: photoState.gray ? (photoState.grayWarn ? "2. Ô Xám (trùng)" : "2. Ô Xám 50%") : "2. Ô Xám 50% (chỉ khi có thẻ)", done: hasValidGray, warn: !!photoState.grayWarn },
+    black: { lbl: photoState.black ? "3. Ô Đen 20%" : "3. Ô Đen 20% (tùy chọn)", done: !!photoState.black, warn: false },
+    film:  { lbl: photoState.film ? "4. Tâm Mẫu" : "4. Chấm Tâm Mẫu", done: !!photoState.film, warn: false }
   };
   document.querySelectorAll("#panelMeasure .pick-btn").forEach(b => {
     const k = b.dataset.pick;
-    if (lblMap[k]) b.textContent = lblMap[k];
+    const st = stateMap[k];
+    const lblEl = b.querySelector(".pick-lbl");
+    const stEl = b.querySelector(".pick-state");
+    if (st){
+      if (lblEl) lblEl.textContent = st.lbl;
+      b.classList.toggle("is-done", st.done);
+      b.classList.toggle("is-warn", st.warn);
+      if (stEl) stEl.innerHTML = st.warn ? '<svg class="ico ico-xs"><use href="#ico-alert"/></svg>' : (st.done ? '<svg class="ico ico-xs"><use href="#ico-check"/></svg>' : "");
+    } else if (k && k.startsWith("g")){
+      const idx = parseInt(k.slice(1), 10);
+      const isDone = !!photoState.gamuts[idx];
+      b.classList.toggle("is-done", isDone);
+      if (stEl) stEl.innerHTML = isDone ? '<svg class="ico ico-xs"><use href="#ico-check"/></svg>' : "";
+    }
   });
   const sumEl = document.getElementById("pickedSummary");
+  sumEl.classList.toggle("is-warn", !!(photoState.img && photoState.grayWarn));
   if (!photoState.img){
-    sumEl.style.color = "";
     sumEl.textContent = "Trắng: — | Xám: — | Đen: — | Ô Gamut: 0/4 | Mẫu: —";
   } else if (photoState.grayWarn){
-    sumEl.style.color = "#b45309";
-    sumEl.textContent = "⚠ Điểm Xám quá giống Ô Trắng (đã tự bỏ qua để tránh sai số). Nếu chụp trên giấy trắng A4, chỉ cần chấm Trắng → Tâm Mẫu!";
+    sumEl.innerHTML = '<svg class="ico ico-sm" aria-hidden="true"><use href="#ico-alert"/></svg><span>Cảnh báo: Điểm Xám quá giống Ô Trắng (đã tự bỏ qua để tránh sai số). Nếu chụp trên giấy trắng A4, chỉ cần chấm Trắng → Tâm Mẫu!</span>';
   } else {
-    sumEl.style.color = "";
-    sumEl.textContent = `Trắng:${photoState.white?"✓":"—"} | Xám:${photoState.gray?"✓":"—"} | Đen:${photoState.black?"✓":"—"} | Gamut:${gCnt}/4 | Mẫu:${photoState.film?"✓":"—"}`;
+    sumEl.textContent = `Trắng: ${photoState.white?"OK":"—"} | Xám: ${photoState.gray?"OK":"—"} | Đen: ${photoState.black?"OK":"—"} | Gamut: ${gCnt}/4 | Mẫu: ${photoState.film?"OK":"—"}`;
   }
 }
 document.querySelectorAll("#panelMeasure .pick-btn").forEach(btn => btn.addEventListener("click", () => selectPickMode(btn.dataset.pick)));
@@ -1650,6 +2399,10 @@ function computePhotoMeasurement(addToLog=true){
 
   const hc = document.getElementById("measHeroCard");
   hc.setAttribute("data-tier", dec.tier);
+  setUseIcon("measTierIcoUse", TIER_ICONS[dec.tier] || "ico-info");
+  setUseIcon("measCalloutIcoUse", TIER_ICONS[dec.tier] || "ico-info");
+  const chip = document.getElementById("measSampleChip");
+  if (chip){ chip.style.background = `rgb(${rgbCorr.join(",")})`; chip.classList.remove("hidden"); }
   document.getElementById("measPhOut").textContent = pred.pHText;
   document.getElementById("measTierBadge").textContent = dec.badge;
   document.getElementById("measMatchOut").textContent = `Khớp chuẩn: ${pred.matchPct}% • ΔE⊥ = ${fmtNum(pred.dPerp, 2)}${pred.flatNote ? " • " + pred.flatNote : ""}`;
@@ -1827,7 +2580,9 @@ document.getElementById("calPhotoCanvas").addEventListener("click", (ev) => {
     studioPhotoState.white = { x, y, rgb: roi.rgb };
     studioPhotoState.pickWhite = false;
     document.getElementById("btnCalPickWhite").classList.remove("btn-primary");
-    document.getElementById("calWhiteStatus").textContent = "Trắng: ✓ Đã lấy chuẩn";
+    const cws = document.getElementById("calWhiteStatus");
+    cws.textContent = "Trắng: Đã lấy chuẩn";
+    cws.className = "badge badge-green";
   } else {
     const phInput = document.getElementById("calPointPh");
     const phVal = parseFloat(phInput.value) || 7.0;
@@ -1837,7 +2592,7 @@ document.getElementById("calPhotoCanvas").addEventListener("click", (ev) => {
   renderCalPointsTable(); drawCalPhotoCanvas();
 });
 document.getElementById("btnUndoCalPt").addEventListener("click", () => { studioPhotoState.points.pop(); renderCalPointsTable(); drawCalPhotoCanvas(); });
-document.getElementById("btnClearCalPt").addEventListener("click", () => { studioPhotoState.points=[]; studioPhotoState.white=null; document.getElementById("calWhiteStatus").textContent="Trắng: Mặc định"; renderCalPointsTable(); drawCalPhotoCanvas(); });
+document.getElementById("btnClearCalPt").addEventListener("click", () => { studioPhotoState.points=[]; studioPhotoState.white=null; const cws=document.getElementById("calWhiteStatus"); cws.textContent="Trắng: Mặc định"; cws.className="badge"; renderCalPointsTable(); drawCalPhotoCanvas(); });
 document.getElementById("btnApplyPhotoCurve").addEventListener("click", () => {
   if (studioPhotoState.points.length < 3){ alert("Cần chấm tối thiểu 3 mốc pH trên ảnh dãy đệm để dựng đường chuẩn!"); return; }
   state.indicatorId = "custom";
@@ -1860,11 +2615,13 @@ document.getElementById("btnApplyPaste").addEventListener("click", () => {
       else { const l = rgbToLab(cols[1], cols[2], cols[3]); parsed.push({ pH: cols[0], L: l.L, a: l.a, b: l.b }); }
     }
   }
-  if (parsed.length < 3){ document.getElementById("pasteStatus").textContent = "⚠ Lỗi: Cần tối thiểu 3 dòng hợp lệ có đủ 4 cột số!"; return; }
+  const stEl = document.getElementById("pasteStatus");
+  if (parsed.length < 3){ stEl.style.color = "#B91C1C"; stEl.textContent = "Lỗi: Cần tối thiểu 3 dòng hợp lệ có đủ 4 cột số!"; return; }
   state.indicatorId = "custom";
   state.indicatorName = document.getElementById("pasteName").value.trim() || "Chỉ thị dán Excel";
   state.points = parsed; state.isCustomCurve = true;
-  document.getElementById("pasteStatus").textContent = `✓ Đã nạp ${parsed.length} mốc chuẩn thành công!`;
+  stEl.style.color = "#047857";
+  stEl.textContent = `Đã nạp ${parsed.length} mốc chuẩn thành công!`;
   rebuildCurveAndUI();
 });
 document.getElementById("pasteFmt").addEventListener("change", () => rebuildCurveAndUI());
@@ -1892,9 +2649,13 @@ document.getElementById("btnDownloadCard").addEventListener("click", () => {
 });
 document.getElementById("btnCopyQrUrl").addEventListener("click", () => {
   const inp = document.getElementById("qrUrlDisplay");
+  const btn = document.getElementById("btnCopyQrUrl");
+  const lbl = btn.querySelector(".btn-lbl");
   if (navigator.clipboard) navigator.clipboard.writeText(inp.value).catch(()=>{});
-  inp.select(); document.getElementById("btnCopyQrUrl").textContent = "✓ Đã chép Link QR";
-  setTimeout(()=>{ document.getElementById("btnCopyQrUrl").textContent = "📋 Sao chép Link QR"; }, 1800);
+  inp.select();
+  if (lbl) lbl.textContent = "Đã chép Link QR";
+  setUseIcon("copyQrIcoUse", "ico-check");
+  setTimeout(()=>{ if (lbl) lbl.textContent = "Sao chép Link QR"; setUseIcon("copyQrIcoUse", "ico-copy"); }, 1800);
 });
 
 // ======================== 11. NAVIGATION, MODES & HISTORY ========================
@@ -1916,6 +2677,7 @@ function setMode(modeId, keepCustom=true){
   if (activeTabBtn && activeTabBtn.dataset.panel === "panelMeasure") document.getElementById("pageTitle").textContent = m.title;
   rebuildCurveAndUI();
 }
+const PANEL_TITLES = { panelStudio: "Chỉ thị & Mã QR", panelSim: "Thử nghiệm Nguồn sáng", panelDocs: "Lịch sử & Hướng dẫn" };
 function switchTab(btn){
   document.querySelectorAll(".nav-btn").forEach(n => {
     const on = n === btn;
@@ -1923,7 +2685,7 @@ function switchTab(btn){
     if (on) n.setAttribute("aria-current", "page"); else n.removeAttribute("aria-current");
   });
   const m = MODES[state.mode];
-  document.getElementById("pageTitle").textContent = btn.dataset.panel === "panelMeasure" ? m.title : btn.textContent.trim();
+  document.getElementById("pageTitle").textContent = btn.dataset.panel === "panelMeasure" ? m.title : (PANEL_TITLES[btn.dataset.panel] || btn.textContent.trim());
   window.scrollTo(0, 0);
 }
 document.querySelectorAll(".mode-btn").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode, true)));
@@ -1964,6 +2726,7 @@ document.getElementById("btnExportCsv").addEventListener("click", () => {
   renderHistory();
   const sp = new URLSearchParams(window.location.search || "");
   const ban = document.getElementById("qrAutoBanner");
+  const banTxt = document.getElementById("qrAutoBannerTxt");
   if (sp.has("cfg")){
     try{
       const raw = sp.get("cfg"), parts = {};
@@ -1983,7 +2746,7 @@ document.getElementById("btnExportCsv").addEventListener("click", () => {
         if (pts.length >= 3){ state.points = pts; state.indicatorId = "custom"; state.isCustomCurve = true; }
       }
       setMode(state.mode, true);
-      ban.textContent = `✓ Đã nạp tự động từ mã QR: ${state.indicatorName} • Lô ${state.lot} (HSD ${state.exp}) — Bấm "Chụp / Chọn ảnh" để đo ngay!`;
+      banTxt.textContent = `Đã nạp tự động từ mã QR: ${state.indicatorName} • Lô ${state.lot} (HSD ${state.exp}) — Bấm "Chụp / Chọn ảnh" để đo ngay!`;
       ban.classList.remove("hidden");
       switchTab(document.getElementById("btnTabMeasure"));
       return;
@@ -1993,7 +2756,7 @@ document.getElementById("btnExportCsv").addEventListener("click", () => {
     state.lot = sp.get("l") || sp.get("lot") || state.lot;
     state.exp = sp.get("e") || sp.get("exp") || state.exp;
     setMode("wound", false);
-    ban.textContent = `✓ Đã nạp tự động mã QR Y sinh: Lô ${state.lot} (HSD ${state.exp}) — Bấm "Chụp / Chọn ảnh" để đo dịch tiết vết thương ngay!`;
+    banTxt.textContent = `Đã nạp tự động mã QR Y sinh: Lô ${state.lot} (HSD ${state.exp}) — Bấm "Chụp / Chọn ảnh" để đo dịch tiết vết thương ngay!`;
     ban.classList.remove("hidden");
     switchTab(document.getElementById("btnTabMeasure"));
     return;
